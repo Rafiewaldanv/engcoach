@@ -82,7 +82,7 @@ func (s *WritingService) ListWritingQuestions(ctx context.Context) ([]WritingQue
 	query := `
         SELECT id, exam_id, task_type, difficulty, payload
         FROM questions
-        WHERE section = 'writing'
+        WHERE LOWER(section) = 'writing'
         ORDER BY id ASC
     `
 	rows, err := s.db.Query(ctx, query)
@@ -107,7 +107,7 @@ func (s *WritingService) GetWritingQuestion(ctx context.Context, id int64) (*Wri
 	err := s.db.QueryRow(ctx, `
         SELECT id, exam_id, task_type, difficulty, payload
         FROM questions
-        WHERE id = $1 AND section = 'writing'
+        WHERE id = $1 AND LOWER(section) = 'writing'
     `, id).Scan(&q.ID, &q.ExamID, &q.TaskType, &q.Difficulty, &q.Payload)
 	if err != nil {
 		return nil, err
@@ -120,7 +120,7 @@ func (s *WritingService) ListUserAttempts(ctx context.Context, userID, questionI
 	rows, err := s.db.Query(ctx, `
         SELECT id, score, answer, feedback, to_char(created_at, 'DD Mon YYYY HH24:MI')
         FROM attempts
-        WHERE user_id = $1 AND question_id = $2 AND section = 'writing'
+        WHERE user_id = $1 AND question_id = $2 AND LOWER(section) = 'writing'
         ORDER BY created_at DESC
         LIMIT 10
     `, userID, questionID)

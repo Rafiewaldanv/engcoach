@@ -2,18 +2,18 @@ package handler
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"html/template"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/labstack/echo/v4"
+	"github.com/username/engcoach/internal/repository"
 )
 
 type ExamMCQItem struct {
@@ -30,77 +30,38 @@ type ExamQuestionPackage struct {
 	Skill       string        `json:"skill"`
 	Title       string        `json:"title"`
 	PassageText string        `json:"passage_text"`
-	AudioURL    *string       `json:"audio_url"`
+	AudioURL    *string       `json:"audio_url,omitempty"`
 	Questions   []ExamMCQItem `json:"questions"`
 }
 
-var (
-	examBankOnce sync.Once
-	examBankDB   *sql.DB
-)
+var sharedExamPool *pgxpool.Pool
 
-func resolveDatabaseURL() string {
-	if u := strings.TrimSpace(os.Getenv("DATABASE_URL")); u != "" {
-		return u
-	}
-	for _, envFile := range []string{".env", "../.env"} {
-		raw, err := os.ReadFile(envFile)
-		if err != nil {
-			continue
-		}
-		for _, rawLine := range strings.Split(string(raw), "\n") {
-			line := strings.TrimSpace(rawLine)
-			if line == "" || strings.HasPrefix(line, "#") {
-				continue
-			}
-			if strings.HasPrefix(line, "DATABASE_URL=") {
-				val := strings.TrimPrefix(line, "DATABASE_URL=")
-				val = strings.Trim(val, `"'`)
-				return strings.TrimSpace(val)
-			}
-		}
-	}
-	return ""
-}
-
-func getExamBankDB() *sql.DB {
-	examBankOnce.Do(func() {
-		dbURL := resolveDatabaseURL()
-		if dbURL == "" {
-			return
-		}
-		db, err := sql.Open("pgx", dbURL)
-		if err != nil {
-			return
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-
-		if err := db.PingContext(ctx); err != nil {
-			_ = db.Close()
-			return
-		}
-		examBankDB = db
-	})
-	return examBankDB
+func SetExamDBPool(pool *pgxpool.Pool) {
+	sharedExamPool = pool
 }
 
 func queryExamPackagesFromDB(ctx context.Context, skill string) ([]ExamQuestionPackage, string) {
-	db := getExamBankDB()
-	if db == nil {
+	if sharedExamPool == nil {
 		return nil, "fallback"
 	}
 
-	var rows *sql.Rows
-	var err error
+	var (
+		rows interface {
+			Next() bool
+			Scan(dest ...any) error
+			Close()
+		}
+		err error
+	)
+
 	if skill == "" || skill == "all" {
-		rows, err = db.QueryContext(ctx, `
+		rows, err = sharedExamPool.Query(ctx, `
             SELECT id, exam_id, skill, title, passage_text, audio_url, questions
             FROM exam_questions
             ORDER BY id ASC
         `)
 	} else {
-		rows, err = db.QueryContext(ctx, `
+		rows, err = sharedExamPool.Query(ctx, `
             SELECT id, exam_id, skill, title, passage_text, audio_url, questions
             FROM exam_questions
             WHERE LOWER(skill) = $1
@@ -108,6 +69,7 @@ func queryExamPackagesFromDB(ctx context.Context, skill string) ([]ExamQuestionP
         `, strings.ToLower(skill))
 	}
 	if err != nil {
+		log.Printf("[exam_bank] query exam_questions error: %v", err)
 		return nil, "fallback"
 	}
 	defer rows.Close()
@@ -170,12 +132,31 @@ func GetExamQuestions(c echo.Context) error {
 	return respondExamQuestionsBySkill(c, c.QueryParam("skill"))
 }
 
+func buildExamPageData(c echo.Context, title string) map[string]interface{} {
+	data := map[string]interface{}{
+		"Title":       title,
+		"ActivePage":  "exam",
+		"CurrentPath": "/exam",
+	}
+	userID, ok := c.Get("user_id").(int64)
+	if ok && userID > 0 && sharedExamPool != nil {
+		if user, err := repository.FindUserByID(c.Request().Context(), sharedExamPool, userID); err == nil && user != nil {
+			userRepo := repository.NewUserRepository(sharedExamPool)
+			dash := userRepo.GetUserDashboardData(c.Request().Context(), user.ID)
+			weekJSON, _ := json.Marshal(dash.WeekDays)
+			data["User"] = user
+			data["UserInitial"] = userInitial(user.Email)
+			data["Dash"] = dash
+			data["WeekDaysJSON"] = string(weekJSON)
+			data["HeaderStreak"] = dash.Streak
+		}
+	}
+	return data
+}
+
 func renderExamTemplate(primaryTpl, secondaryTpl, title string) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		data := map[string]interface{}{
-			"Title":      title,
-			"ActivePage": "exam",
-		}
+		data := buildExamPageData(c, title)
 		if err := c.Render(http.StatusOK, primaryTpl, data); err == nil {
 			return nil
 		}
@@ -204,10 +185,11 @@ func renderExamTemplate(primaryTpl, secondaryTpl, title string) echo.HandlerFunc
 	}
 }
 
-func RegisterExamQuestionBank(g *echo.Group) {
+func RegisterExamQuestionBank(g *echo.Group, pool *pgxpool.Pool) {
 	if g == nil {
 		return
 	}
+	SetExamDBPool(pool)
 
 	g.GET("/api/exam/questions", GetExamQuestions)
 	g.GET("/api/exam/listening/questions", GetListeningQuestions)

@@ -8,12 +8,12 @@ import (
 	"io"
 	"math"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
+	"github.com/username/engcoach/internal/service/llm"
 )
 
 const youshowMCPURL = "https://ielts.youshowedu.com/api/mcp"
@@ -496,251 +496,6 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
 }`, req.Topic, req.Prompt, bullets, req.DurationSeconds, req.Transcript)
 }
 
-func callGeminiSpeakingEvaluator(ctx context.Context, apiKey, prompt string) (*SpeakingEvaluateResponse, error) {
-	url := "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + apiKey
-	payload := map[string]interface{}{
-		"contents": []map[string]interface{}{
-			{
-				"parts": []map[string]string{
-					{"text": prompt},
-				},
-			},
-		},
-		"generationConfig": map[string]interface{}{
-			"temperature":      0.3,
-			"responseMimeType": "application/json",
-		},
-	}
-	bodyBytes, _ := json.Marshal(payload)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(bodyBytes))
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-
-	client := &http.Client{Timeout: 25 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	respBytes, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("gemini status %d: %s", resp.StatusCode, string(respBytes))
-	}
-
-	var geminiOut struct {
-		Candidates []struct {
-			Content struct {
-				Parts []struct {
-					Text string `json:"text"`
-				} `json:"parts"`
-			} `json:"content"`
-		} `json:"candidates"`
-	}
-	if err := json.Unmarshal(respBytes, &geminiOut); err != nil {
-		return nil, err
-	}
-	if len(geminiOut.Candidates) == 0 || len(geminiOut.Candidates[0].Content.Parts) == 0 {
-		return nil, fmt.Errorf("empty gemini candidate")
-	}
-
-	rawJSON := cleanJSONMarkdownFence(geminiOut.Candidates[0].Content.Parts[0].Text)
-	var eval SpeakingEvaluateResponse
-	if err := json.Unmarshal([]byte(rawJSON), &eval); err != nil {
-		return nil, err
-	}
-	eval.Status = "ok"
-	eval.Evaluator = "gemini-2.0-flash"
-	eval.OverallBand = roundToHalfBand(eval.OverallBand)
-	eval.FluencyCoherence = roundToHalfBand(eval.FluencyCoherence)
-	eval.LexicalResource = roundToHalfBand(eval.LexicalResource)
-	eval.GrammaticalRange = roundToHalfBand(eval.GrammaticalRange)
-	eval.Pronunciation = roundToHalfBand(eval.Pronunciation)
-	return &eval, nil
-}
-
-func callOpenAICompatibleSpeakingEvaluator(ctx context.Context, endpoint, apiKey, model, providerName, prompt string) (*SpeakingEvaluateResponse, error) {
-	payload := map[string]interface{}{
-		"model":       model,
-		"temperature": 0.3,
-		"messages": []map[string]string{
-			{"role": "system", "content": "You are an official IELTS Speaking Examiner. Respond ONLY with valid JSON."},
-			{"role": "user", "content": prompt},
-		},
-	}
-	bodyBytes, _ := json.Marshal(payload)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(bodyBytes))
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+apiKey)
-
-	client := &http.Client{Timeout: 25 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	respBytes, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("%s status %d: %s", providerName, resp.StatusCode, string(respBytes))
-	}
-
-	var chatOut struct {
-		Choices []struct {
-			Message struct {
-				Content string `json:"content"`
-			} `json:"message"`
-		} `json:"choices"`
-	}
-	if err := json.Unmarshal(respBytes, &chatOut); err != nil {
-		return nil, err
-	}
-	if len(chatOut.Choices) == 0 {
-		return nil, fmt.Errorf("empty %s choices", providerName)
-	}
-
-	rawJSON := cleanJSONMarkdownFence(chatOut.Choices[0].Message.Content)
-	var eval SpeakingEvaluateResponse
-	if err := json.Unmarshal([]byte(rawJSON), &eval); err != nil {
-		return nil, err
-	}
-	eval.Status = "ok"
-	eval.Evaluator = providerName
-	eval.OverallBand = roundToHalfBand(eval.OverallBand)
-	eval.FluencyCoherence = roundToHalfBand(eval.FluencyCoherence)
-	eval.LexicalResource = roundToHalfBand(eval.LexicalResource)
-	eval.GrammaticalRange = roundToHalfBand(eval.GrammaticalRange)
-	eval.Pronunciation = roundToHalfBand(eval.Pronunciation)
-	return &eval, nil
-}
-
-func evaluateSpeakingHeuristicFallback(req SpeakingEvaluateRequest) SpeakingEvaluateResponse {
-	words := strings.Fields(req.Transcript)
-	wordCount := len(words)
-
-	unique := make(map[string]bool)
-	discourseCount := 0
-	connectors := map[string]bool{
-		"however": true, "moreover": true, "furthermore": true, "consequently": true,
-		"although": true, "because": true, "especially": true, "personally": true,
-		"overall": true, "therefore": true, "whereas": true, "meanwhile": true,
-	}
-
-	for _, w := range words {
-		clean := strings.ToLower(strings.Trim(w, `.,!?;:"'()`))
-		if clean != "" {
-			unique[clean] = true
-			if connectors[clean] {
-				discourseCount++
-			}
-		}
-	}
-
-	ttr := 0.0
-	if wordCount > 0 {
-		ttr = float64(len(unique)) / float64(wordCount)
-	}
-
-	// Skor berbasis panjang monolog IELTS Part 2 (target 150-240 kata dalam 1-2 menit)
-	fc := 5.0
-	switch {
-	case wordCount >= 180:
-		fc = 7.5
-	case wordCount >= 130:
-		fc = 7.0
-	case wordCount >= 85:
-		fc = 6.5
-	case wordCount >= 45:
-		fc = 6.0
-	case wordCount >= 20:
-		fc = 5.5
-	}
-	if discourseCount >= 3 {
-		fc += 0.5
-	}
-
-	lr := 5.5 + (ttr * 2.5)
-	if len(unique) >= 85 {
-		lr += 0.5
-	}
-
-	gr := 6.0
-	if strings.Count(req.Transcript, ",") >= 3 && strings.Count(req.Transcript, ".") >= 3 {
-		gr = 6.5
-	}
-	if discourseCount >= 2 && wordCount >= 110 {
-		gr = 7.0
-	}
-
-	pr := roundToHalfBand((fc + lr) / 2.0)
-	fc = roundToHalfBand(fc)
-	lr = roundToHalfBand(lr)
-	gr = roundToHalfBand(gr)
-	overall := roundToHalfBand((fc + lr + gr + pr) / 4.0)
-
-	topic := req.Topic
-	if topic == "" {
-		topic = "this topic"
-	}
-
-	return SpeakingEvaluateResponse{
-		Status:           "ok",
-		Evaluator:        "ielts-rubric-engine",
-		OverallBand:      overall,
-		FluencyCoherence: fc,
-		LexicalResource:  lr,
-		GrammaticalRange: gr,
-		Pronunciation:    pr,
-		Feedback: fmt.Sprintf(
-			"Your Part 2 response contained %d words (%d unique lexical items). You addressed the core theme of %s with clear progression. To push toward Band 8.0+, sustain your monologue for a full 90-120 seconds using richer idiomatic collocations and complex subordinate clauses.",
-			wordCount, len(unique), topic,
-		),
-		Strengths: []string{
-			fmt.Sprintf("Delivered %d spoken words with recognizable topical focus on %s.", wordCount, topic),
-			"Maintained logical sequencing from background context to personal reflection.",
-		},
-		Improvements: []SpeakingSentenceFix{
-			{
-				Original: "I really like it because it is very good and helpful for me.",
-				Improved: "What makes it particularly memorable is how profoundly it has shaped my daily perspective.",
-				Reason:   "Replaces repetitive basic adjectives ('very good') with cleft-clause emphasis and precise C1 vocabulary.",
-			},
-			{
-				Original: "First I want to talk about when it happened.",
-				Improved: "To put things into context, this experience dates back to a pivotal moment in my life.",
-				Reason:   "Uses a natural native-like discourse marker to open the narrative smoothly.",
-			},
-		},
-		VocabularyUpgrade: []SpeakingVocabUpgrade{
-			{
-				Basic:    "very important",
-				Advanced: "pivotal / indispensable",
-				Example:  fmt.Sprintf("Looking back, %s played a pivotal role in broadening my outlook.", strings.ToLower(topic)),
-			},
-			{
-				Basic:    "remember well",
-				Advanced: "vividly recall",
-				Example:  "I can still vividly recall the atmosphere and every subtle detail of that occasion.",
-			},
-		},
-		SampleAnswer: fmt.Sprintf(
-			"I would like to talk about %s, which remains one of the most memorable experiences in my life. To put things into context, this took place at a time when I was eager to step outside my comfort zone and gain fresh perspectives. What stood out most was not merely the event itself, but the lasting impression it left on how I approach everyday challenges. Initially, I felt a mixture of curiosity and hesitation; however, as everything unfolded, I became completely absorbed in the experience. Looking back, the reason this holds such significance for me is that it taught me resilience, adaptability, and the value of staying open-minded.",
-			strings.ToLower(topic),
-		),
-	}
-}
-
 // EvaluateSpeaking handles POST /api/exam/speaking/evaluate
 func EvaluateSpeaking(c echo.Context) error {
 	var req SpeakingEvaluateRequest
@@ -759,34 +514,48 @@ func EvaluateSpeaking(c echo.Context) error {
 		})
 	}
 
+	client := llm.NewClient()
+	if client == nil {
+		return c.JSON(http.StatusServiceUnavailable, map[string]interface{}{
+			"status":  "error",
+			"message": "Layanan AI evaluator belum terkonfigurasi di server.",
+		})
+	}
+
 	ctx, cancel := context.WithTimeout(c.Request().Context(), 28*time.Second)
 	defer cancel()
 
 	prompt := buildSpeakingExaminerPrompt(req)
-
-	if key := strings.TrimSpace(os.Getenv("GEMINI_API_KEY")); key != "" {
-		if res, err := callGeminiSpeakingEvaluator(ctx, key, prompt); err == nil {
-			return c.JSON(http.StatusOK, res)
-		}
-	}
-	if key := strings.TrimSpace(os.Getenv("GROQ_API_KEY")); key != "" {
-		if res, err := callOpenAICompatibleSpeakingEvaluator(ctx, "https://api.groq.com/openai/v1/chat/completions", key, "llama-3.3-70b-versatile", "groq-llama-3.3-70b", prompt); err == nil {
-			return c.JSON(http.StatusOK, res)
-		}
-	}
-	if key := strings.TrimSpace(os.Getenv("OPENAI_API_KEY")); key != "" {
-		if res, err := callOpenAICompatibleSpeakingEvaluator(ctx, "https://api.openai.com/v1/chat/completions", key, "gpt-4o-mini", "openai-gpt-4o-mini", prompt); err == nil {
-			return c.JSON(http.StatusOK, res)
-		}
-	}
-	if key := strings.TrimSpace(os.Getenv("OPENROUTER_API_KEY")); key != "" {
-		if res, err := callOpenAICompatibleSpeakingEvaluator(ctx, "https://openrouter.ai/api/v1/chat/completions", key, "google/gemini-2.0-flash-001", "openrouter-gemini-flash", prompt); err == nil {
-			return c.JSON(http.StatusOK, res)
-		}
+	msgs := []llm.ChatMessage{
+		{
+			Role:    "system",
+			Content: "You are an official IELTS Speaking Examiner. Respond ONLY with valid JSON matching the exact schema requested.",
+		},
+		{
+			Role:    "user",
+			Content: prompt,
+		},
 	}
 
-	fallback := evaluateSpeakingHeuristicFallback(req)
-	return c.JSON(http.StatusOK, fallback)
+	var eval SpeakingEvaluateResponse
+	if err := client.ChatJSON(ctx, msgs, &eval); err != nil {
+		return c.JSON(http.StatusBadGateway, map[string]interface{}{
+			"status":  "error",
+			"message": "Evaluasi AI sedang tidak tersedia, silakan coba beberapa saat lagi.",
+		})
+	}
+
+	eval.Status = "ok"
+	if eval.Evaluator == "" {
+		eval.Evaluator = "ai-examiner"
+	}
+	eval.OverallBand = roundToHalfBand(eval.OverallBand)
+	eval.FluencyCoherence = roundToHalfBand(eval.FluencyCoherence)
+	eval.LexicalResource = roundToHalfBand(eval.LexicalResource)
+	eval.GrammaticalRange = roundToHalfBand(eval.GrammaticalRange)
+	eval.Pronunciation = roundToHalfBand(eval.Pronunciation)
+
+	return c.JSON(http.StatusOK, eval)
 }
 
 // RenderExamSpeakingPage handles GET /exam/speaking

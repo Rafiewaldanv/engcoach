@@ -27,7 +27,7 @@ func (h *WritingHandler) ListWritingPage(c echo.Context) error {
 
 	questions, err := h.svc.ListWritingQuestions(c.Request().Context())
 	if err != nil {
-		return c.String(http.StatusInternalServerError, "Gagal memuat soal writing: "+err.Error())
+		return c.String(http.StatusInternalServerError, "Gagal memuat daftar soal writing.")
 	}
 
 	return c.Render(http.StatusOK, "exam_writing_list.html", map[string]any{

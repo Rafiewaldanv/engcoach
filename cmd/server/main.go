@@ -205,7 +205,7 @@ func main() {
 	protected.GET("/exam/placement", placementHandler.ShowPlacementPage)
 	protected.GET("/exam/placement/result/:id", placementHandler.ShowPlacementResult)
 	protected.GET("/exam/plan", placementHandler.ShowStudyPlanPage)
-	handler.RegisterExamQuestionBank(protected)
+	handler.RegisterExamQuestionBank(protected, dbPool)
 
 	// Exam & Study Plan APIs
 	protected.GET("/api/exam/progress", examHandler.GetProgress)
