@@ -557,7 +557,12 @@ function applyProfileToDOM(user, stats, skipThemeSync = false) {
 
         el.classList.add('overflow-hidden', 'shrink-0', 'w-9', 'h-9', 'sm:w-10', 'sm:h-10', 'rounded-full', 'inline-flex', 'items-center', 'justify-center');
         if (user.avatar_url && user.avatar_url.trim() !== '') {
-            el.innerHTML = `<img src="${user.avatar_url}" alt="${fullName}" class="w-full h-full object-cover rounded-full">`;
+            el.textContent = '';
+            const avatarImg = document.createElement('img');
+            avatarImg.src = user.avatar_url;
+            avatarImg.alt = fullName;
+            avatarImg.className = 'w-full h-full object-cover rounded-full';
+            el.appendChild(avatarImg);
         } else {
             el.textContent = initial;
         }

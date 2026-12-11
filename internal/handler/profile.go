@@ -54,7 +54,7 @@ func (h *ProfileHandler) buildProfileData(c echo.Context) ProfilePayload {
 			Email:                emailCtx,
 			EducationLevel:       "Kuliah",
 			Level:                "Intermediate · B2",
-			ReplyLang:            "bilingual",
+			ReplyLang:            "mix",
 			VoiceEnabled:         true,
 			DailyReminderEnabled: true,
 			DarkModeEnabled:      false,

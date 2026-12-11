@@ -125,7 +125,7 @@ func (r *UserRepository) GetUserFullProfile(ctx context.Context, userID int64) (
 	p.ID = userID
 	p.EducationLevel = "Kuliah"
 	p.Level = "Intermediate · B2"
-	p.ReplyLang = "bilingual"
+	p.ReplyLang = "mix"
 	p.VoiceEnabled = true
 	p.DailyReminderEnabled = true
 	p.DarkModeEnabled = false
@@ -145,7 +145,7 @@ func (r *UserRepository) GetUserFullProfile(ctx context.Context, userID int64) (
             COALESCE(school_name, ''),
             COALESCE(avatar_url, ''),
             COALESCE(NULLIF(level, ''), 'Intermediate · B2'),
-            COALESCE(NULLIF(reply_lang, ''), 'bilingual'),
+            COALESCE(NULLIF(reply_lang, ''), 'mix'),
             COALESCE(voice_enabled, true),
             COALESCE(daily_reminder_enabled, true),
             COALESCE(dark_mode_enabled, false)
@@ -216,20 +216,30 @@ func (r *UserRepository) UpdateUserProfileDetails(ctx context.Context, userID in
 	return err
 }
 
-func (r *UserRepository) UpdateUserSettings(ctx context.Context, userID int64, upd UserSettingsUpdate) error {
-	r.EnsureUserProfileColumns(ctx)
-	if r.db == nil || userID <= 0 {
-		return nil
-	}
-
-	lang := strings.ToLower(strings.TrimSpace(upd.ReplyLang))
-	switch lang {
-	case "english", "indonesian", "bilingual":
+func normalizeReplyLang(raw string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", "mix", "bilingual":
+		return "mix", nil
+	case "en", "english":
+		return "en", nil
+	case "id", "indonesian":
+		return "id", nil
 	default:
-		lang = "bilingual"
+		return "", fmt.Errorf("pilihan bahasa tidak valid: %s", raw)
+	}
+}
+
+func (r *UserRepository) UpdateUserSettings(ctx context.Context, userID int64, upd UserSettingsUpdate) error {
+	if r.db == nil || userID <= 0 {
+		return errors.New("database tidak tersedia")
 	}
 
-	_, err := r.db.Exec(ctx, `
+	lang, err := normalizeReplyLang(upd.ReplyLang)
+	if err != nil {
+		return err
+	}
+
+	_, err = r.db.Exec(ctx, `
         UPDATE users
         SET reply_lang = $1,
             voice_enabled = $2,
@@ -238,9 +248,7 @@ func (r *UserRepository) UpdateUserSettings(ctx context.Context, userID int64, u
         WHERE id = $5
     `, lang, upd.VoiceEnabled, upd.DailyReminderEnabled, upd.DarkModeEnabled, userID)
 	if err != nil {
-		// Fallback jika ada kolom lama yang berbeda tipe
-		_, _ = r.db.Exec(ctx, `UPDATE users SET dark_mode_enabled = $1 WHERE id = $2`, upd.DarkModeEnabled, userID)
-		return nil
+		return fmt.Errorf("gagal memperbarui pengaturan pengguna: %w", err)
 	}
 	return nil
 }

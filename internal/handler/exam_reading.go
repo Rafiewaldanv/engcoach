@@ -81,7 +81,6 @@ func getExamBankDB() *sql.DB {
 			return
 		}
 		examBankDB = db
-		ensureExamQuestionsSeeded(ctx, db)
 	})
 	return examBankDB
 }
