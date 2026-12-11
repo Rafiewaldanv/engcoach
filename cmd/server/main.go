@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -80,9 +81,9 @@ func main() {
 		log.Fatal("DATABASE_URL wajib diisi di .env")
 	}
 
-	jwtSecret := os.Getenv("JWT_SECRET")
-	if jwtSecret == "" {
-		log.Fatal("JWT_SECRET wajib diisi di .env")
+	jwtSecret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
+	if len(jwtSecret) < 32 || jwtSecret == "dev-secret-key-change-in-prod" || jwtSecret == "super-secret-jwt-key-change-in-production" {
+		log.Fatal("JWT_SECRET wajib diisi minimal 32 karakter acak yang kuat (jangan gunakan nilai default)")
 	}
 
 	ctx := context.Background()
@@ -178,13 +179,15 @@ func main() {
 
 	// Auth API Routes
 	authGroup := e.Group("/api/auth")
-	authGroup.POST("/register", authHandler.Register)
-	authGroup.POST("/login", authHandler.Login)
+	authRateLimit := authmw.RateLimit(10, time.Minute)
+	authGroup.POST("/register", authHandler.Register, authRateLimit)
+	authGroup.POST("/login", authHandler.Login, authRateLimit)
 	authGroup.POST("/logout", authHandler.Logout)
 	authGroup.GET("/me", authHandler.Me, authmw.JWTAuth(jwtSecret))
 
 	// Protected App Pages & API Routes (wajib JWTAuth)
 	protected := e.Group("", authmw.JWTAuth(jwtSecret))
+	aiRateLimit := authmw.RateLimit(20, time.Minute)
 
 	// Core Pages
 	protected.GET("/dashboard", pageHandler.Dashboard)
@@ -206,13 +209,13 @@ func main() {
 
 	// Exam & Study Plan APIs
 	protected.GET("/api/exam/progress", examHandler.GetProgress)
-	protected.POST("/api/exam/writing/submit", writingHandler.SubmitWriting)
-	protected.POST("/api/exam/speaking/submit", speakingHandler.SubmitSpeaking)
+	protected.POST("/api/exam/writing/submit", writingHandler.SubmitWriting, aiRateLimit)
+	protected.POST("/api/exam/speaking/submit", speakingHandler.SubmitSpeaking, aiRateLimit)
 	protected.GET("/api/exam/speaking/cue-cards", handler.GetSpeakingCueCards)
-	protected.POST("/api/exam/speaking/evaluate", handler.EvaluateSpeaking)
-	protected.POST("/api/exam/placement/start", placementHandler.StartPlacement)
+	protected.POST("/api/exam/speaking/evaluate", handler.EvaluateSpeaking, aiRateLimit)
+	protected.POST("/api/exam/placement/start", placementHandler.StartPlacement, aiRateLimit)
 	protected.POST("/api/exam/placement/answer", placementHandler.AnswerPlacement)
-	protected.POST("/api/exam/plan/generate", placementHandler.GenerateStudyPlanAPI)
+	protected.POST("/api/exam/plan/generate", placementHandler.GenerateStudyPlanAPI, aiRateLimit)
 
 	// Profile APIs
 	protected.GET("/api/profile", profileHandler.GetProfileAPI)
@@ -221,9 +224,11 @@ func main() {
 	protected.POST("/api/auth/logout", profileHandler.Logout)
 
 	// Chat, Dictionary & Daily APIs
-	protected.POST("/api/chat/stream", chatHandler.Stream)
+	protected.POST("/api/chat/stream", chatHandler.Stream, aiRateLimit)
 	protected.GET("/api/chat/history/:id", chatHandler.History)
-	protected.GET("/api/dictionary", dictHandler.Lookup)
+	protected.GET("/api/dictionary", dictHandler.Lookup, aiRateLimit)
+	protected.GET("/api/dictionary/list", dictHandler.ListSaved)
+	protected.POST("/api/dictionary/save", dictHandler.SaveWord)
 	protected.GET("/api/daily/today", dailyHandler.Today)
 	protected.POST("/api/daily/complete", dailyHandler.Complete)
 

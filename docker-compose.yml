@@ -8,10 +8,12 @@ services:
       - "${PORT:-8080}:8080"
     environment:
       - PORT=8080
-      - DATABASE_URL=postgres://engcoach:secretpassword@postgres:5432/engcoach_db?sslmode=disable
-      - JWT_SECRET=${JWT_SECRET:-dev-secret-key-change-in-prod}
+      - APP_ENV=${APP_ENV:-production}
+      - COOKIE_SECURE=${COOKIE_SECURE:-true}
+      - DATABASE_URL=postgres://${POSTGRES_USER:-engcoach}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi}@postgres:5432/${POSTGRES_DB:-engcoach_db}?sslmode=disable
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET wajib diisi minimal 32 karakter}
       - LLM_API_KEY=${LLM_API_KEY}
-      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.openai.com/v1}
       - LLM_MODEL=${LLM_MODEL:-gpt-4o-mini}
     depends_on:
       postgres:
@@ -22,15 +24,13 @@ services:
     image: postgres:16-alpine
     container_name: engcoach_db
     environment:
-      POSTGRES_USER: engcoach
-      POSTGRES_PASSWORD: secretpassword
-      POSTGRES_DB: engcoach_db
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-engcoach}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi}
+      POSTGRES_DB: ${POSTGRES_DB:-engcoach_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U engcoach -d engcoach_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-engcoach} -d ${POSTGRES_DB:-engcoach_db}"]
       interval: 5s
       timeout: 5s
       retries: 5

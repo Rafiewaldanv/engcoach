@@ -230,6 +230,8 @@ func (h *ProfileHandler) Logout(c echo.Context) error {
 	cookie.Value = ""
 	cookie.Path = "/"
 	cookie.HttpOnly = true
+	cookie.Secure = isSecureCookie(c)
+	cookie.SameSite = http.SameSiteLaxMode
 	cookie.Expires = time.Unix(0, 0)
 	cookie.MaxAge = -1
 	c.SetCookie(cookie)
