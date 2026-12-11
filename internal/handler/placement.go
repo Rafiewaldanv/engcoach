@@ -203,3 +203,34 @@ func (h *PlacementHandler) ShowStudyPlanPage(c echo.Context) error {
 		"Plan":        plan,
 	})
 }
+
+type togglePlanTaskRequest struct {
+	Week int `json:"week"`
+	Day  int `json:"day"`
+}
+
+// PATCH /api/exam/plan/:id/toggle — simpan status centang harian study plan ke PostgreSQL
+func (h *PlacementHandler) ToggleStudyPlanTaskAPI(c echo.Context) error {
+	userID, _ := c.Get("user_id").(int64)
+	planID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || planID <= 0 {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "plan id tidak valid"})
+	}
+
+	var req togglePlanTaskRequest
+	if err := c.Bind(&req); err != nil || req.Week <= 0 || req.Day <= 0 {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "parameter week dan day wajib diisi"})
+	}
+
+	completed, err := h.planSvc.ToggleDayTask(c.Request().Context(), userID, planID, req.Week, req.Day)
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
+	}
+
+	return c.JSON(http.StatusOK, map[string]any{
+		"plan_id":   planID,
+		"week":      req.Week,
+		"day":       req.Day,
+		"completed": completed,
+	})
+}

@@ -162,3 +162,58 @@ func (s *StudyPlanService) GetLatestPlan(ctx context.Context, userID int64) (*St
 	plan.CreatedAt = createdAt.Format("02 Jan 2006")
 	return &plan, nil
 }
+
+func (s *StudyPlanService) ToggleDayTask(ctx context.Context, userID, planID int64, weekNum, dayNum int) (bool, error) {
+	if s.db == nil || userID <= 0 || planID <= 0 {
+		return false, errors.New("study plan tidak valid")
+	}
+
+	var raw []byte
+	err := s.db.QueryRow(ctx, `
+        SELECT plan_payload
+        FROM study_plans
+        WHERE id = $1 AND user_id = $2
+    `, planID, userID).Scan(&raw)
+	if err != nil {
+		return false, errors.New("study plan tidak ditemukan")
+	}
+
+	var plan StudyPlan
+	if err := json.Unmarshal(raw, &plan); err != nil {
+		return false, fmt.Errorf("gagal membaca payload study plan: %w", err)
+	}
+
+	found := false
+	newState := false
+	for wi := range plan.Weeks {
+		if plan.Weeks[wi].Week != weekNum {
+			continue
+		}
+		for di := range plan.Weeks[wi].Days {
+			if plan.Weeks[wi].Days[di].Day == dayNum {
+				plan.Weeks[wi].Days[di].Completed = !plan.Weeks[wi].Days[di].Completed
+				newState = plan.Weeks[wi].Days[di].Completed
+				found = true
+				break
+			}
+		}
+	}
+	if !found {
+		return false, errors.New("hari tugas tidak ditemukan pada study plan")
+	}
+
+	updatedBytes, err := json.Marshal(&plan)
+	if err != nil {
+		return false, err
+	}
+
+	if _, err := s.db.Exec(ctx, `
+        UPDATE study_plans
+        SET plan_payload = $1::jsonb, plan_json = $1::jsonb
+        WHERE id = $2 AND user_id = $3
+    `, string(updatedBytes), planID, userID); err != nil {
+		return false, fmt.Errorf("gagal menyimpan progres study plan: %w", err)
+	}
+
+	return newState, nil
+}

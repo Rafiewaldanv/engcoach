@@ -2,13 +2,16 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"html/template"
 	"io"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -51,9 +54,18 @@ func NewTemplateRenderer() *TemplateRenderer {
 		"dictionary.html",
 		"profile.html",
 	}
-	tmpls := make(map[string]*template.Template)
+	tmpls := make(map[string]*template.Template, len(pages))
 	for _, page := range pages {
-		tmpls[page] = template.Must(template.New("layout.html").Funcs(handler.TemplateFuncMap()).ParseFiles("web/templates/layout.html", "web/templates/exam_speaking_result.html", "web/templates/exam_writing_result.html", "web/templates/exam_speaking_result.html", "web/templates/exam_writing_result.html", "web/templates/"+page))
+		tmpls[page] = template.Must(
+			template.New("layout.html").
+				Funcs(handler.TemplateFuncMap()).
+				ParseFiles(
+					"web/templates/layout.html",
+					"web/templates/exam_speaking_result.html",
+					"web/templates/exam_writing_result.html",
+					"web/templates/"+page,
+				),
+		)
 	}
 	return &TemplateRenderer{templates: tmpls}
 }
@@ -108,12 +120,13 @@ func main() {
 	placementService := service.NewPlacementService(dbPool, llmClient, studyPlanService)
 
 	e := echo.New()
+	e.HideBanner = true
 
 	e.Use(middleware.Logger())
 	e.Use(middleware.Recover())
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins:     []string{"http://localhost:" + port, "http://127.0.0.1:" + port},
-		AllowMethods:     []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodOptions},
+		AllowMethods:     []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions},
 		AllowHeaders:     []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization},
 		AllowCredentials: true,
 	}))
@@ -144,6 +157,7 @@ func main() {
 	placementHandler := handler.NewPlacementHandler(placementService, studyPlanService)
 	userRepo := repository.NewUserRepository(dbPool)
 	profileHandler := handler.NewProfileHandler(userRepo)
+
 	// Public Frontend Routes
 	e.GET("/", func(c echo.Context) error {
 		return c.Render(http.StatusOK, "index.html", map[string]interface{}{
@@ -196,7 +210,7 @@ func main() {
 	protected.GET("/dictionary", pageHandler.Dictionary)
 	protected.GET("/profile", profileHandler.ShowProfilePage)
 
-	// Exam Pages & Question Bank (terproteksi login, tanpa route ganda)
+	// Exam Pages & Question Bank
 	protected.GET("/exam", pageHandler.Exam)
 	protected.GET("/exam/writing", writingHandler.ListWritingPage)
 	protected.GET("/exam/writing/:id", writingHandler.ShowWritingEditor)
@@ -216,6 +230,7 @@ func main() {
 	protected.POST("/api/exam/placement/start", placementHandler.StartPlacement, aiRateLimit)
 	protected.POST("/api/exam/placement/answer", placementHandler.AnswerPlacement)
 	protected.POST("/api/exam/plan/generate", placementHandler.GenerateStudyPlanAPI, aiRateLimit)
+	protected.PATCH("/api/exam/plan/:id/toggle", placementHandler.ToggleStudyPlanTaskAPI)
 
 	// Profile APIs
 	protected.GET("/api/profile", profileHandler.GetProfileAPI)
@@ -232,6 +247,31 @@ func main() {
 	protected.GET("/api/daily/today", dailyHandler.Today)
 	protected.POST("/api/daily/complete", dailyHandler.Complete)
 
-	log.Printf("EngCoach server running on port %s", port)
-	e.Logger.Fatal(e.Start(":" + port))
+	srv := &http.Server{
+		Addr:              ":" + port,
+		Handler:           e,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      120 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+
+	go func() {
+		log.Printf("EngCoach server running on port %s", port)
+		if err := e.StartServer(srv); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("Server error: %v", err)
+		}
+	}()
+
+	<-quit
+	log.Println("Menerima sinyal shutdown, menutup koneksi aktif dengan aman...")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := e.Shutdown(shutdownCtx); err != nil {
+		log.Printf("Gagal graceful shutdown: %v", err)
+	}
+	log.Println("EngCoach server berhenti dengan bersih.")
 }
