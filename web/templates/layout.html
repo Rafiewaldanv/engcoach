@@ -33,13 +33,13 @@
 
 {{if .User}}
 <div class="min-h-screen flex flex-col md:flex-row" x-data="{
-    headerStreak: 12,
+    headerStreak: {{if .HeaderStreak}}{{.HeaderStreak}}{{else}}0{{end}},
     async initLayout() {
         try {
             const res = await fetch('/api/daily/today', { credentials: 'same-origin' });
             if (res.ok) {
                 const d = await res.json();
-                if (typeof d.streak === 'number' && d.streak > 0) {
+                if (typeof d.streak === 'number' && d.streak >= 0) {
                     this.headerStreak = d.streak;
                 }
             }
@@ -124,11 +124,11 @@
         <div class="p-4">
             <div class="p-4 rounded-2xl bg-[#F4F5F8] border border-slate-200/60 space-y-1.5">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-800">IELTS Target</span>
-                    <span class="text-sm font-extrabold text-[#3B38D0]">7.5</span>
+                    <span class="text-xs font-bold text-slate-800">{{if .Dash}}{{.Dash.ExamLabel}}{{else}}Exam Target{{end}}</span>
+                    <span class="text-sm font-extrabold text-[#3B38D0]">{{if .Dash}}{{.Dash.TargetBandStr}}{{else}}7.0{{end}}</span>
                 </div>
                 <p class="text-[11px] text-slate-500 leading-relaxed">
-                    Current estimate: <span class="font-semibold text-slate-700">6.5</span> · 4 weeks to exam
+                    Current estimate: <span class="font-semibold text-slate-700">{{if .Dash}}{{.Dash.CurrentBandStr}}{{else}}—{{end}}</span> · {{if .Dash}}{{.Dash.WeeksCount}}{{else}}4{{end}} weeks to exam
                 </p>
             </div>
         </div>

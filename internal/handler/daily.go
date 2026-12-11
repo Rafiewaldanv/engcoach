@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/labstack/echo/v4"
@@ -58,8 +59,13 @@ func (h *DailyHandler) Complete(c echo.Context) error {
 	}
 
 	ctx := c.Request().Context()
-	streak, err := h.DailyService.UpdateStreak(ctx, userID)
+	streak, err := h.DailyService.CompleteToday(ctx, userID)
 	if err != nil {
+		if errors.Is(err, service.ErrDailyGoalNotReached) {
+			return c.JSON(http.StatusBadRequest, map[string]string{
+				"error": err.Error(),
+			})
+		}
 		return c.JSON(http.StatusInternalServerError, map[string]string{
 			"error": "gagal menyelesaikan target harian: " + err.Error(),
 		})

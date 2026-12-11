@@ -3,7 +3,7 @@
 {{define "content"}}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
 
-<div class="space-y-6" x-data="examPrepApp()" x-init="init()">
+<div class="space-y-6" x-data="examPrepApp()">
     <!-- TOP HEADER: Title + Segmented Control IELTS / TOEFL -->
     <div class="flex items-center justify-between gap-3">
         <div>
@@ -258,8 +258,8 @@ function examPrepApp() {
                     paceText: 'On pace to reach Score 105 in 3 weeks',
                     defaults: { reading: 26, listening: 25, writing: 23, speaking: 24 },
                     maxSection: 30,
-                    overallFallback: '98',
-                    percentFallback: 72
+                    overallFallback: '—',
+                    percentFallback: 0
                 };
             }
             return {
@@ -270,8 +270,8 @@ function examPrepApp() {
                 paceText: 'On pace to reach Band 7.0 in 3 weeks',
                 defaults: { reading: 7.0, listening: 6.5, writing: 6.0, speaking: 6.5 },
                 maxSection: 9.0,
-                overallFallback: '6.5',
-                percentFallback: 65
+                overallFallback: '—',
+                percentFallback: 0
             };
         },
 
@@ -300,9 +300,10 @@ function examPrepApp() {
             ];
 
             return defs.map(item => {
-                const raw = p[item.key] > 0 ? p[item.key] : cfg.defaults[item.key];
-                const scoreDisplay = this.selectedExam === 'toefl_ibt' ? Math.round(raw).toString() : Number(raw).toFixed(1);
-                const percent = Math.min(100, Math.round((raw / cfg.maxSection) * 100));
+                const hasScore = Number(p[item.key]) > 0;
+                const raw = hasScore ? Number(p[item.key]) : 0;
+                const scoreDisplay = !hasScore ? '—' : (this.selectedExam === 'toefl_ibt' ? Math.round(raw).toString() : raw.toFixed(1));
+                const percent = hasScore ? Math.min(100, Math.round((raw / cfg.maxSection) * 100)) : 0;
                 return { ...item, scoreDisplay, percent };
             });
         },
