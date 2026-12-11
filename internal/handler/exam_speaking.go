@@ -497,7 +497,7 @@ Return ONLY valid JSON (no markdown fences) matching this exact schema:
 }
 
 func callGeminiSpeakingEvaluator(ctx context.Context, apiKey, prompt string) (*SpeakingEvaluateResponse, error) {
-	url := "[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=)" + apiKey
+	url := "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + apiKey
 	payload := map[string]interface{}{
 		"contents": []map[string]interface{}{
 			{
@@ -770,17 +770,17 @@ func EvaluateSpeaking(c echo.Context) error {
 		}
 	}
 	if key := strings.TrimSpace(os.Getenv("GROQ_API_KEY")); key != "" {
-		if res, err := callOpenAICompatibleSpeakingEvaluator(ctx, "[https://api.groq.com/openai/v1/chat/completions](https://api.groq.com/openai/v1/chat/completions)", key, "llama-3.3-70b-versatile", "groq-llama-3.3-70b", prompt); err == nil {
+		if res, err := callOpenAICompatibleSpeakingEvaluator(ctx, "https://api.groq.com/openai/v1/chat/completions", key, "llama-3.3-70b-versatile", "groq-llama-3.3-70b", prompt); err == nil {
 			return c.JSON(http.StatusOK, res)
 		}
 	}
 	if key := strings.TrimSpace(os.Getenv("OPENAI_API_KEY")); key != "" {
-		if res, err := callOpenAICompatibleSpeakingEvaluator(ctx, "[https://api.openai.com/v1/chat/completions](https://api.openai.com/v1/chat/completions)", key, "gpt-4o-mini", "openai-gpt-4o-mini", prompt); err == nil {
+		if res, err := callOpenAICompatibleSpeakingEvaluator(ctx, "https://api.openai.com/v1/chat/completions", key, "gpt-4o-mini", "openai-gpt-4o-mini", prompt); err == nil {
 			return c.JSON(http.StatusOK, res)
 		}
 	}
 	if key := strings.TrimSpace(os.Getenv("OPENROUTER_API_KEY")); key != "" {
-		if res, err := callOpenAICompatibleSpeakingEvaluator(ctx, "[https://openrouter.ai/api/v1/chat/completions](https://openrouter.ai/api/v1/chat/completions)", key, "google/gemini-2.0-flash-001", "openrouter-gemini-flash", prompt); err == nil {
+		if res, err := callOpenAICompatibleSpeakingEvaluator(ctx, "https://openrouter.ai/api/v1/chat/completions", key, "google/gemini-2.0-flash-001", "openrouter-gemini-flash", prompt); err == nil {
 			return c.JSON(http.StatusOK, res)
 		}
 	}

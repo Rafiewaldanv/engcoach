@@ -93,6 +93,10 @@ func main() {
 	defer dbPool.Close()
 	log.Println("Berhasil terhubung ke PostgreSQL!")
 
+	if err := repository.RunMigrations(ctx, dbPool, "migrations"); err != nil {
+		log.Fatalf("Gagal menjalankan migrasi database: %v", err)
+	}
+
 	llmClient := llm.NewClient()
 	dailyService := service.NewDailyService(dbPool)
 	chatService := service.NewChatService(dbPool, llmClient, dailyService)

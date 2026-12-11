@@ -1,4 +1,4 @@
-﻿CREATE TABLE IF NOT EXISTS exam_questions (
+CREATE TABLE IF NOT EXISTS exam_questions (
     id BIGSERIAL PRIMARY KEY,
     exam_id TEXT NOT NULL,
     skill TEXT NOT NULL CHECK (skill IN ('reading', 'listening', 'writing', 'speaking')),

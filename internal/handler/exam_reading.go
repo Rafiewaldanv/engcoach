@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -85,32 +84,6 @@ func getExamBankDB() *sql.DB {
 		ensureExamQuestionsSeeded(ctx, db)
 	})
 	return examBankDB
-}
-
-func ensureExamQuestionsSeeded(ctx context.Context, db *sql.DB) {
-	if db == nil {
-		return
-	}
-	for _, migDir := range []string{"migrations", filepath.Join("..", "migrations")} {
-		entries, err := os.ReadDir(migDir)
-		if err != nil {
-			continue
-		}
-		var upFiles []string
-		for _, entry := range entries {
-			if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".up.sql") {
-				upFiles = append(upFiles, filepath.Join(migDir, entry.Name()))
-			}
-		}
-		sort.Strings(upFiles)
-		for _, f := range upFiles {
-			sqlBytes, readErr := os.ReadFile(f)
-			if readErr == nil && len(sqlBytes) > 0 {
-				_, _ = db.ExecContext(ctx, string(sqlBytes))
-			}
-		}
-		return
-	}
 }
 
 func queryExamPackagesFromDB(ctx context.Context, skill string) ([]ExamQuestionPackage, string) {
