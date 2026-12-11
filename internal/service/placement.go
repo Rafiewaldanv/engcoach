@@ -215,27 +215,28 @@ func (s *PlacementService) GetSession(sessionID string) (*PlacementSession, erro
 	return sess, nil
 }
 
-// SubmitAnswer checks answer, adapts difficulty of next item, and updates state
-func (s *PlacementService) SubmitAnswer(ctx context.Context, sessionID string, idx int, answer int) (*PlacementSession, bool, error) {
+// SubmitAnswer checks ownership, enforces sequential index == CurrentIndex, and adapts difficulty
+func (s *PlacementService) SubmitAnswer(ctx context.Context, userID int64, sessionID string, idx int, answer int) (*PlacementSession, bool, string, error) {
 	s.mu.Lock()
 	sess, ok := s.sessions[sessionID]
-	if !ok {
+	if !ok || sess.UserID != userID {
 		s.mu.Unlock()
-		return nil, false, errors.New("sesi placement test tidak ditemukan")
+		return nil, false, "", errors.New("sesi placement test tidak ditemukan")
 	}
 	if sess.Finished {
 		s.mu.Unlock()
-		return sess, false, nil
+		return nil, false, "", errors.New("sesi placement test sudah selesai")
 	}
-	if idx < 0 || idx >= len(sess.Questions) {
+	if idx != sess.CurrentIndex || idx < 0 || idx >= len(sess.Questions) {
 		s.mu.Unlock()
-		return nil, false, errors.New("indeks soal tidak valid")
+		return nil, false, "", errors.New("indeks soal tidak sesuai urutan aktif")
 	}
 
 	q := &sess.Questions[idx]
 	q.UserAnswer = answer
 	q.Answered = true
 	q.IsCorrect = (answer == q.CorrectIndex)
+	explanation := q.Explanation
 
 	// Logika adaptif: 2 jawaban benar berturut-turut naikkan difficulty, salah turunkan difficulty
 	if q.IsCorrect {
@@ -282,25 +283,23 @@ func (s *PlacementService) SubmitAnswer(ctx context.Context, sessionID string, i
 		}
 	}
 
-	return sess, isCorrect, nil
+	return sess, isCorrect, explanation, nil
 }
 
 // FinishPlacement computes band + weakness map, saves to placements, and triggers GeneratePlan
-func (s *PlacementService) FinishPlacement(ctx context.Context, sessionID string) (*PlacementResult, error) {
+func (s *PlacementService) FinishPlacement(ctx context.Context, userID int64, sessionID string) (*PlacementResult, error) {
 	s.mu.Lock()
 	sess, ok := s.sessions[sessionID]
-	if !ok {
+	if !ok || sess.UserID != userID {
 		s.mu.Unlock()
 		return nil, errors.New("sesi placement test tidak ditemukan")
 	}
 	sess.Finished = true
 	questionsCopy := make([]PlacementQuestion, len(sess.Questions))
 	copy(questionsCopy, sess.Questions)
-	userID := sess.UserID
 	examID := sess.ExamID
 	s.mu.Unlock()
 
-	// Hitung skor akurasi terboboti per skill sebagai fallback & telemetri LLM
 	type stat struct {
 		earned float64
 		max    float64
@@ -410,9 +409,6 @@ func (s *PlacementService) FinishPlacement(ctx context.Context, sessionID string
 	}
 
 	if s.db != nil && userID > 0 {
-		if s.planSvc != nil {
-			s.planSvc.EnsureTables(ctx)
-		}
 		weakBytes, _ := json.Marshal(res.WeaknessMap)
 		ansBytes, _ := json.Marshal(questionsCopy)
 		var dbID int64
@@ -421,9 +417,10 @@ func (s *PlacementService) FinishPlacement(ctx context.Context, sessionID string
             VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7)
             RETURNING id
         `, userID, examID, res.EstimatedBand, res.CEFRLevel, string(weakBytes), string(ansBytes), res.Summary).Scan(&dbID)
-		if err == nil && dbID > 0 {
-			res.ID = dbID
+		if err != nil {
+			return nil, fmt.Errorf("gagal menyimpan hasil placement: %w", err)
 		}
+		res.ID = dbID
 	}
 
 	// Trigger otomatis GeneratePlan setelah placement selesai
@@ -441,23 +438,26 @@ func (s *PlacementService) FinishPlacement(ctx context.Context, sessionID string
 	return res, nil
 }
 
-func (s *PlacementService) GetPlacementResult(ctx context.Context, id int64) (*PlacementResult, error) {
+func (s *PlacementService) GetPlacementResult(ctx context.Context, userID int64, id int64) (*PlacementResult, error) {
 	s.mu.RLock()
 	if res, ok := s.results[id]; ok {
 		s.mu.RUnlock()
+		if res.UserID != userID {
+			return nil, errors.New("hasil placement test tidak ditemukan")
+		}
 		return res, nil
 	}
 	s.mu.RUnlock()
 
-	if s.db != nil && id > 0 {
+	if s.db != nil && id > 0 && userID > 0 {
 		var res PlacementResult
 		var weakRaw []byte
 		var createdAt time.Time
 		err := s.db.QueryRow(ctx, `
             SELECT id, user_id, exam_id, estimated_band, cefr_level, weakness_map, summary, created_at
             FROM placements
-            WHERE id = $1
-        `, id).Scan(&res.ID, &res.UserID, &res.ExamID, &res.EstimatedBand, &res.CEFRLevel, &weakRaw, &res.Summary, &createdAt)
+            WHERE id = $1 AND user_id = $2
+        `, id, userID).Scan(&res.ID, &res.UserID, &res.ExamID, &res.EstimatedBand, &res.CEFRLevel, &weakRaw, &res.Summary, &createdAt)
 		if err == nil {
 			_ = json.Unmarshal(weakRaw, &res.WeaknessMap)
 			res.CreatedAt = createdAt.Format("02 Jan 2006 15:04")

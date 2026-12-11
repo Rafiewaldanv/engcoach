@@ -54,34 +54,6 @@ func NewStudyPlanService(db *pgxpool.Pool, llmClient llm.Client) *StudyPlanServi
 	}
 }
 
-func (s *StudyPlanService) EnsureTables(ctx context.Context) {
-	if s.db == nil {
-		return
-	}
-	_, _ = s.db.Exec(ctx, `
-        CREATE TABLE IF NOT EXISTS placements (
-            id BIGSERIAL PRIMARY KEY,
-            user_id BIGINT NOT NULL,
-            exam_id TEXT NOT NULL,
-            estimated_band NUMERIC(4,1) NOT NULL,
-            cefr_level TEXT NOT NULL DEFAULT 'B2',
-            weakness_map JSONB NOT NULL DEFAULT '{}'::jsonb,
-            answers JSONB NOT NULL DEFAULT '[]'::jsonb,
-            summary TEXT NOT NULL DEFAULT '',
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE TABLE IF NOT EXISTS study_plans (
-            id BIGSERIAL PRIMARY KEY,
-            user_id BIGINT NOT NULL,
-            exam_id TEXT NOT NULL,
-            target_band NUMERIC(4,1) NOT NULL,
-            weeks_count INT NOT NULL,
-            plan_payload JSONB NOT NULL,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-    `)
-}
-
 func (s *StudyPlanService) GeneratePlan(
 	ctx context.Context,
 	userID int64,
@@ -106,8 +78,6 @@ func (s *StudyPlanService) GeneratePlan(
 	if weeks > 12 {
 		weeks = 12
 	}
-
-	s.EnsureTables(ctx)
 
 	weakBytes, _ := json.Marshal(weaknessMap)
 	userPrompt := prompt.GenerateStudyPlanPrompt(examID, targetBand, weeks, string(weakBytes))
@@ -149,12 +119,17 @@ func (s *StudyPlanService) GeneratePlan(
 	}
 
 	if s.db != nil && userID > 0 {
-		payloadBytes, _ := json.Marshal(plan)
-		_ = s.db.QueryRow(ctx, `
+		payloadBytes, err := json.Marshal(plan)
+		if err != nil {
+			return nil, fmt.Errorf("gagal serialisasi study plan: %w", err)
+		}
+		if err := s.db.QueryRow(ctx, `
             INSERT INTO study_plans (user_id, exam_id, target_band, weeks_count, plan_payload)
             VALUES ($1, $2, $3, $4, $5::jsonb)
             RETURNING id
-        `, userID, examID, targetBand, weeks, string(payloadBytes)).Scan(&plan.ID)
+        `, userID, examID, targetBand, weeks, string(payloadBytes)).Scan(&plan.ID); err != nil {
+			return nil, fmt.Errorf("gagal menyimpan study plan: %w", err)
+		}
 	}
 
 	return plan, nil
@@ -164,7 +139,6 @@ func (s *StudyPlanService) GetLatestPlan(ctx context.Context, userID int64) (*St
 	if s.db == nil || userID <= 0 {
 		return nil, errors.New("study plan belum tersedia")
 	}
-	s.EnsureTables(ctx)
 
 	var id int64
 	var raw []byte
