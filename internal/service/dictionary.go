@@ -215,3 +215,99 @@ Return STRICT JSON with this exact schema:
 
 	return entry, nil
 }
+
+type SavedVocabItem struct {
+	ID           int64    `json:"id"`
+	Word         string   `json:"word"`
+	Phonetic     string   `json:"phonetic"`
+	PartOfSpeech string   `json:"part_of_speech"`
+	DefinitionEN string   `json:"definition_en"`
+	DefinitionID string   `json:"definition_id"`
+	Examples     []string `json:"examples"`
+	Synonyms     []string `json:"synonyms"`
+	WordFamily   []string `json:"word_family"`
+	CreatedAt    string   `json:"created_at"`
+}
+
+func (s *DictionaryService) SaveWord(ctx context.Context, userID int64, item SavedVocabItem) (*SavedVocabItem, error) {
+	if s.db == nil || userID <= 0 {
+		return nil, errors.New("database tidak tersedia")
+	}
+	word := strings.ToLower(strings.TrimSpace(item.Word))
+	if word == "" {
+		return nil, errors.New("kata wajib diisi")
+	}
+	if item.PartOfSpeech == "" {
+		item.PartOfSpeech = "vocabulary"
+	}
+	if item.Examples == nil {
+		item.Examples = []string{}
+	}
+	if item.Synonyms == nil {
+		item.Synonyms = []string{}
+	}
+	if item.WordFamily == nil {
+		item.WordFamily = []string{word}
+	}
+
+	exJSON, _ := json.Marshal(item.Examples)
+	synJSON, _ := json.Marshal(item.Synonyms)
+	wfJSON, _ := json.Marshal(item.WordFamily)
+
+	var createdAt time.Time
+	err := s.db.QueryRow(ctx, `
+        INSERT INTO user_vocabulary (user_id, word, phonetic, part_of_speech, definition_en, definition_id, examples, synonyms, word_family)
+        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb)
+        ON CONFLICT (user_id, word) DO UPDATE SET
+            phonetic = EXCLUDED.phonetic,
+            part_of_speech = EXCLUDED.part_of_speech,
+            definition_en = EXCLUDED.definition_en,
+            definition_id = EXCLUDED.definition_id,
+            examples = EXCLUDED.examples,
+            synonyms = EXCLUDED.synonyms,
+            word_family = EXCLUDED.word_family
+        RETURNING id, created_at
+    `, userID, word, strings.TrimSpace(item.Phonetic), strings.TrimSpace(item.PartOfSpeech),
+		strings.TrimSpace(item.DefinitionEN), strings.TrimSpace(item.DefinitionID),
+		string(exJSON), string(synJSON), string(wfJSON)).Scan(&item.ID, &createdAt)
+	if err != nil {
+		return nil, fmt.Errorf("gagal menyimpan kosakata: %w", err)
+	}
+
+	item.Word = word
+	item.CreatedAt = createdAt.Format(time.RFC3339)
+	return &item, nil
+}
+
+func (s *DictionaryService) ListSavedWords(ctx context.Context, userID int64) ([]SavedVocabItem, error) {
+	if s.db == nil || userID <= 0 {
+		return []SavedVocabItem{}, nil
+	}
+	rows, err := s.db.Query(ctx, `
+        SELECT id, word, phonetic, part_of_speech, definition_en, definition_id, examples, synonyms, word_family, created_at
+        FROM user_vocabulary
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT 200
+    `, userID)
+	if err != nil {
+		return nil, fmt.Errorf("gagal memuat kosakata tersimpan: %w", err)
+	}
+	defer rows.Close()
+
+	list := make([]SavedVocabItem, 0)
+	for rows.Next() {
+		var it SavedVocabItem
+		var exRaw, synRaw, wfRaw []byte
+		var createdAt time.Time
+		if err := rows.Scan(&it.ID, &it.Word, &it.Phonetic, &it.PartOfSpeech, &it.DefinitionEN, &it.DefinitionID, &exRaw, &synRaw, &wfRaw, &createdAt); err != nil {
+			continue
+		}
+		_ = json.Unmarshal(exRaw, &it.Examples)
+		_ = json.Unmarshal(synRaw, &it.Synonyms)
+		_ = json.Unmarshal(wfRaw, &it.WordFamily)
+		it.CreatedAt = createdAt.Format(time.RFC3339)
+		list = append(list, it)
+	}
+	return list, nil
+}

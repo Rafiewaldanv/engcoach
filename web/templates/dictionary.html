@@ -2,8 +2,7 @@
 
 {{define "content"}}
 <div class="max-w-6xl mx-auto pb-24 space-y-6"
-     x-data="dictionaryPageApp()"
-     x-init="init()">
+     x-data="dictionaryPageApp()">
 
     <!-- HEADER -->
         <!-- MAIN GRID: Kiri (Search + Saved Words) | Kanan (Stitch Dictionary Detail Panel) -->
@@ -300,8 +299,8 @@ function dictionaryPageApp() {
                 word: item.word,
                 phonetic: item.phonetic || '',
                 pos: item.pos || item.part_of_speech || 'vocabulary',
-                meaning_id: item.meaning_id || item.indonesian || item.translation || item.definition || '-',
-                definition: item.definition || item.english_definition || item.example || '',
+                meaning_id: item.definition_id || item.meaning_id || item.indonesian || item.translation || item.definition || '-',
+                definition: item.definition_en || item.definition || item.english_definition || item.example || '',
                 examples: Array.isArray(item.examples) && item.examples.length
                     ? item.examples
                     : (item.example ? [item.example] : ['Practice using ' + item.word + ' in an English sentence.']),
@@ -325,8 +324,7 @@ function dictionaryPageApp() {
             this.loading = true;
             try {
                 const backendEndpoints = [
-                    '/api/dictionary/lookup?word=' + encodeURIComponent(q),
-                    '/api/dictionary/search?word=' + encodeURIComponent(q)
+                    '/api/dictionary?q=' + encodeURIComponent(q)
                 ];
 
                 for (const url of backendEndpoints) {
@@ -335,13 +333,13 @@ function dictionaryPageApp() {
                         if (res.ok) {
                             const data = await res.json();
                             const entry = data.entry || data.result || data;
-                            if (entry && (entry.meaning_id || entry.translation || entry.definition)) {
+                            if (entry && (entry.definition_id || entry.definition_en || entry.meaning_id || entry.definition)) {
                                 this.currentWord = {
                                     word: entry.word || q,
                                     phonetic: entry.phonetic || '',
                                     pos: entry.pos || entry.part_of_speech || 'vocabulary',
-                                    meaning_id: entry.meaning_id || entry.indonesian || entry.translation || entry.definition,
-                                    definition: entry.definition || entry.english_definition || '',
+                                    meaning_id: entry.definition_id || entry.meaning_id || entry.indonesian || entry.translation || entry.definition_en,
+                                    definition: entry.definition_en || entry.definition || entry.english_definition || '',
                                     examples: Array.isArray(entry.examples) && entry.examples.length > 0
                                         ? entry.examples
                                         : (entry.example ? [entry.example] : ['This sentence demonstrates how ' + q + ' is used naturally.']),
@@ -434,28 +432,27 @@ function dictionaryPageApp() {
             try {
                 const payload = {
                     word: this.currentWord.word,
-                    pos: this.currentWord.pos || 'vocabulary',
+                    phonetic: this.currentWord.phonetic || '',
                     part_of_speech: this.currentWord.pos || 'vocabulary',
-                    meaning_id: this.currentWord.meaning_id,
-                    translation: this.currentWord.meaning_id,
-                    definition: this.currentWord.definition,
-                    example: (this.currentWord.examples && this.currentWord.examples[0]) || ''
+                    definition_en: this.currentWord.definition || '',
+                    definition_id: this.currentWord.meaning_id || '',
+                    examples: Array.isArray(this.currentWord.examples) ? this.currentWord.examples : [],
+                    synonyms: Array.isArray(this.currentWord.related_words) ? this.currentWord.related_words : [],
+                    word_family: Array.isArray(this.currentWord.word_family) ? this.currentWord.word_family : [this.currentWord.word]
                 };
 
-                const saveEndpoints = ['/api/dictionary/save', '/api/dictionary'];
-                for (const ep of saveEndpoints) {
-                    try {
-                        const res = await fetch(ep, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            credentials: 'same-origin',
-                            body: JSON.stringify(payload)
-                        });
-                        if (res.ok) break;
-                    } catch (_) {}
+                const res = await fetch('/api/dictionary/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) {
+                    this.lookupError = 'Gagal menyimpan kata ke daftar kosakata.';
+                    return;
                 }
-
-                this.savedWords.unshift(payload);
+                const savedData = await res.json();
+                this.savedWords.unshift(savedData.word || payload);
             } finally {
                 this.savingWord = false;
             }

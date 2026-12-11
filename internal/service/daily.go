@@ -13,6 +13,8 @@ import (
 
 const DailyGoalExchanges = 10
 
+var ErrDailyGoalNotReached = errors.New("target latihan harian belum tercapai")
+
 type MistakeSummary struct {
 	Category string `json:"category"`
 	Count    int    `json:"count"`
@@ -125,6 +127,29 @@ func (s *DailyService) RecordCorrections(ctx context.Context, userID int64, coun
         ON CONFLICT (user_id, day) DO UPDATE
         SET corrections = daily_progress.corrections + EXCLUDED.corrections
     `, userID, count)
+}
+
+// CompleteToday memverifikasi jumlah percakapan hari ini >= DailyGoalExchanges sebelum menaikkan streak
+func (s *DailyService) CompleteToday(ctx context.Context, userID int64) (int, error) {
+	var exchanges int
+	var completed bool
+	err := s.db.QueryRow(ctx, `
+        SELECT exchanges, completed
+        FROM daily_progress
+        WHERE user_id = $1 AND day = CURRENT_DATE
+    `, userID).Scan(&exchanges, &completed)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, fmt.Errorf("%w: selesaikan minimal %d percakapan hari ini terlebih dahulu", ErrDailyGoalNotReached, DailyGoalExchanges)
+		}
+		return 0, fmt.Errorf("gagal memeriksa progres harian: %w", err)
+	}
+
+	if exchanges < DailyGoalExchanges {
+		return 0, fmt.Errorf("%w: baru %d dari %d percakapan hari ini", ErrDailyGoalNotReached, exchanges, DailyGoalExchanges)
+	}
+
+	return s.UpdateStreak(ctx, userID)
 }
 
 // UpdateStreak mengecek hari kemarin: jika kemarin completed -> streak++, jika bolong -> reset ke 1

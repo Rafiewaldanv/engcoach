@@ -54,34 +54,6 @@ func NewStudyPlanService(db *pgxpool.Pool, llmClient llm.Client) *StudyPlanServi
 	}
 }
 
-func (s *StudyPlanService) EnsureTables(ctx context.Context) {
-	if s.db == nil {
-		return
-	}
-	_, _ = s.db.Exec(ctx, `
-        CREATE TABLE IF NOT EXISTS placements (
-            id BIGSERIAL PRIMARY KEY,
-            user_id BIGINT NOT NULL,
-            exam_id TEXT NOT NULL,
-            estimated_band NUMERIC(4,1) NOT NULL,
-            cefr_level TEXT NOT NULL DEFAULT 'B2',
-            weakness_map JSONB NOT NULL DEFAULT '{}'::jsonb,
-            answers JSONB NOT NULL DEFAULT '[]'::jsonb,
-            summary TEXT NOT NULL DEFAULT '',
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE TABLE IF NOT EXISTS study_plans (
-            id BIGSERIAL PRIMARY KEY,
-            user_id BIGINT NOT NULL,
-            exam_id TEXT NOT NULL,
-            target_band NUMERIC(4,1) NOT NULL,
-            weeks_count INT NOT NULL,
-            plan_payload JSONB NOT NULL,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-    `)
-}
-
 func (s *StudyPlanService) GeneratePlan(
 	ctx context.Context,
 	userID int64,
@@ -106,8 +78,6 @@ func (s *StudyPlanService) GeneratePlan(
 	if weeks > 12 {
 		weeks = 12
 	}
-
-	s.EnsureTables(ctx)
 
 	weakBytes, _ := json.Marshal(weaknessMap)
 	userPrompt := prompt.GenerateStudyPlanPrompt(examID, targetBand, weeks, string(weakBytes))
@@ -149,12 +119,17 @@ func (s *StudyPlanService) GeneratePlan(
 	}
 
 	if s.db != nil && userID > 0 {
-		payloadBytes, _ := json.Marshal(plan)
-		_ = s.db.QueryRow(ctx, `
+		payloadBytes, err := json.Marshal(plan)
+		if err != nil {
+			return nil, fmt.Errorf("gagal serialisasi study plan: %w", err)
+		}
+		if err := s.db.QueryRow(ctx, `
             INSERT INTO study_plans (user_id, exam_id, target_band, weeks_count, plan_payload)
             VALUES ($1, $2, $3, $4, $5::jsonb)
             RETURNING id
-        `, userID, examID, targetBand, weeks, string(payloadBytes)).Scan(&plan.ID)
+        `, userID, examID, targetBand, weeks, string(payloadBytes)).Scan(&plan.ID); err != nil {
+			return nil, fmt.Errorf("gagal menyimpan study plan: %w", err)
+		}
 	}
 
 	return plan, nil
@@ -164,7 +139,6 @@ func (s *StudyPlanService) GetLatestPlan(ctx context.Context, userID int64) (*St
 	if s.db == nil || userID <= 0 {
 		return nil, errors.New("study plan belum tersedia")
 	}
-	s.EnsureTables(ctx)
 
 	var id int64
 	var raw []byte
@@ -187,4 +161,59 @@ func (s *StudyPlanService) GetLatestPlan(ctx context.Context, userID int64) (*St
 	plan.ID = id
 	plan.CreatedAt = createdAt.Format("02 Jan 2006")
 	return &plan, nil
+}
+
+func (s *StudyPlanService) ToggleDayTask(ctx context.Context, userID, planID int64, weekNum, dayNum int) (bool, error) {
+	if s.db == nil || userID <= 0 || planID <= 0 {
+		return false, errors.New("study plan tidak valid")
+	}
+
+	var raw []byte
+	err := s.db.QueryRow(ctx, `
+        SELECT plan_payload
+        FROM study_plans
+        WHERE id = $1 AND user_id = $2
+    `, planID, userID).Scan(&raw)
+	if err != nil {
+		return false, errors.New("study plan tidak ditemukan")
+	}
+
+	var plan StudyPlan
+	if err := json.Unmarshal(raw, &plan); err != nil {
+		return false, fmt.Errorf("gagal membaca payload study plan: %w", err)
+	}
+
+	found := false
+	newState := false
+	for wi := range plan.Weeks {
+		if plan.Weeks[wi].Week != weekNum {
+			continue
+		}
+		for di := range plan.Weeks[wi].Days {
+			if plan.Weeks[wi].Days[di].Day == dayNum {
+				plan.Weeks[wi].Days[di].Completed = !plan.Weeks[wi].Days[di].Completed
+				newState = plan.Weeks[wi].Days[di].Completed
+				found = true
+				break
+			}
+		}
+	}
+	if !found {
+		return false, errors.New("hari tugas tidak ditemukan pada study plan")
+	}
+
+	updatedBytes, err := json.Marshal(&plan)
+	if err != nil {
+		return false, err
+	}
+
+	if _, err := s.db.Exec(ctx, `
+        UPDATE study_plans
+        SET plan_payload = $1::jsonb, plan_json = $1::jsonb
+        WHERE id = $2 AND user_id = $3
+    `, string(updatedBytes), planID, userID); err != nil {
+		return false, fmt.Errorf("gagal menyimpan progres study plan: %w", err)
+	}
+
+	return newState, nil
 }

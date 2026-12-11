@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/mail"
+	"os"
 	"strings"
 	"time"
 
@@ -23,6 +24,19 @@ type authRequest struct {
 	Password string `json:"password"`
 }
 
+func isSecureCookie(c echo.Context) bool {
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("COOKIE_SECURE")), "true") {
+		return true
+	}
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("APP_ENV")), "production") {
+		return true
+	}
+	if c.Scheme() == "https" {
+		return true
+	}
+	return strings.EqualFold(strings.TrimSpace(c.Request().Header.Get("X-Forwarded-Proto")), "https")
+}
+
 func setAuthCookie(c echo.Context, token string) {
 	cookie := &http.Cookie{
 		Name:     "token",
@@ -31,6 +45,7 @@ func setAuthCookie(c echo.Context, token string) {
 		Expires:  time.Now().Add(7 * 24 * time.Hour),
 		MaxAge:   7 * 24 * 60 * 60,
 		HttpOnly: true,
+		Secure:   isSecureCookie(c),
 		SameSite: http.SameSiteLaxMode,
 	}
 	c.SetCookie(cookie)
@@ -87,10 +102,7 @@ func (h *AuthHandler) Register(c echo.Context) error {
 
 	setAuthCookie(c, token)
 
-	return c.JSON(http.StatusCreated, map[string]interface{}{
-		"user":  user,
-		"token": token,
-	})
+	return c.JSON(http.StatusCreated, map[string]interface{}{"user": user})
 }
 
 // POST /api/auth/login
@@ -136,10 +148,7 @@ func (h *AuthHandler) Login(c echo.Context) error {
 
 	setAuthCookie(c, token)
 
-	return c.JSON(http.StatusOK, map[string]interface{}{
-		"user":  user,
-		"token": token,
-	})
+	return c.JSON(http.StatusOK, map[string]interface{}{"user": user})
 }
 
 // GET /api/auth/me (Protected)

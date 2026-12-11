@@ -2,8 +2,7 @@
 
 {{define "content"}}
 <div class="max-w-3xl mx-auto space-y-6 pb-20"
-     x-data="studyPlanChecklist({{.Plan.ID}})"
-     x-init="init()">
+     x-data="studyPlanChecklist({{.Plan.ID}}, { {{range .Plan.Weeks}}{{$w := .Week}}{{range .Days}}'w{{$w}}_d{{.Day}}': {{if .Completed}}true{{else}}false{{end}}, {{end}}{{end}} })">
 
     <!-- HEADER -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -59,7 +58,7 @@
                         <label class="flex items-start gap-3 cursor-pointer select-none">
                             <input type="checkbox"
                                    :checked="!!checked['{{$taskKey}}']"
-                                   @change="toggle('{{$taskKey}}')"
+                                   @change="toggle('{{$taskKey}}', {{$weekNum}}, {{$dayNum}})"
                                    class="mt-1 w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500">
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
@@ -101,19 +100,41 @@
 </div>
 
 <script>
-function studyPlanChecklist(planId) {
+function studyPlanChecklist(planId, initialChecks) {
     return {
         planId: planId,
-        checked: {},
+        checked: Object.assign({}, initialChecks || {}),
         init() {
             try {
                 const raw = localStorage.getItem('engcoach_plan_checks_' + this.planId);
-                if (raw) this.checked = JSON.parse(raw);
+                if (raw && Object.keys(this.checked).length === 0) {
+                    this.checked = JSON.parse(raw);
+                }
             } catch (_) {}
         },
-        toggle(key) {
-            this.checked[key] = !this.checked[key];
-            localStorage.setItem('engcoach_plan_checks_' + this.planId, JSON.stringify(this.checked));
+        async toggle(key, week, day) {
+            const prev = !!this.checked[key];
+            this.checked[key] = !prev;
+            try {
+                localStorage.setItem('engcoach_plan_checks_' + this.planId, JSON.stringify(this.checked));
+            } catch (_) {}
+
+            if (!this.planId || !week || !day) return;
+            try {
+                const res = await fetch('/api/exam/plan/' + this.planId + '/toggle', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ week: week, day: day })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    this.checked[key] = !!data.completed;
+                    localStorage.setItem('engcoach_plan_checks_' + this.planId, JSON.stringify(this.checked));
+                }
+            } catch (e) {
+                console.error('Gagal menyinkronkan checklist ke server:', e);
+            }
         }
     };
 }

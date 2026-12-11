@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -125,7 +127,7 @@ func (r *UserRepository) GetUserFullProfile(ctx context.Context, userID int64) (
 	p.ID = userID
 	p.EducationLevel = "Kuliah"
 	p.Level = "Intermediate · B2"
-	p.ReplyLang = "bilingual"
+	p.ReplyLang = "mix"
 	p.VoiceEnabled = true
 	p.DailyReminderEnabled = true
 	p.DarkModeEnabled = false
@@ -145,7 +147,7 @@ func (r *UserRepository) GetUserFullProfile(ctx context.Context, userID int64) (
             COALESCE(school_name, ''),
             COALESCE(avatar_url, ''),
             COALESCE(NULLIF(level, ''), 'Intermediate · B2'),
-            COALESCE(NULLIF(reply_lang, ''), 'bilingual'),
+            COALESCE(NULLIF(reply_lang, ''), 'mix'),
             COALESCE(voice_enabled, true),
             COALESCE(daily_reminder_enabled, true),
             COALESCE(dark_mode_enabled, false)
@@ -216,20 +218,30 @@ func (r *UserRepository) UpdateUserProfileDetails(ctx context.Context, userID in
 	return err
 }
 
-func (r *UserRepository) UpdateUserSettings(ctx context.Context, userID int64, upd UserSettingsUpdate) error {
-	r.EnsureUserProfileColumns(ctx)
-	if r.db == nil || userID <= 0 {
-		return nil
-	}
-
-	lang := strings.ToLower(strings.TrimSpace(upd.ReplyLang))
-	switch lang {
-	case "english", "indonesian", "bilingual":
+func normalizeReplyLang(raw string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", "mix", "bilingual":
+		return "mix", nil
+	case "en", "english":
+		return "en", nil
+	case "id", "indonesian":
+		return "id", nil
 	default:
-		lang = "bilingual"
+		return "", fmt.Errorf("pilihan bahasa tidak valid: %s", raw)
+	}
+}
+
+func (r *UserRepository) UpdateUserSettings(ctx context.Context, userID int64, upd UserSettingsUpdate) error {
+	if r.db == nil || userID <= 0 {
+		return errors.New("database tidak tersedia")
 	}
 
-	_, err := r.db.Exec(ctx, `
+	lang, err := normalizeReplyLang(upd.ReplyLang)
+	if err != nil {
+		return err
+	}
+
+	_, err = r.db.Exec(ctx, `
         UPDATE users
         SET reply_lang = $1,
             voice_enabled = $2,
@@ -238,9 +250,7 @@ func (r *UserRepository) UpdateUserSettings(ctx context.Context, userID int64, u
         WHERE id = $5
     `, lang, upd.VoiceEnabled, upd.DailyReminderEnabled, upd.DarkModeEnabled, userID)
 	if err != nil {
-		// Fallback jika ada kolom lama yang berbeda tipe
-		_, _ = r.db.Exec(ctx, `UPDATE users SET dark_mode_enabled = $1 WHERE id = $2`, upd.DarkModeEnabled, userID)
-		return nil
+		return fmt.Errorf("gagal memperbarui pengaturan pengguna: %w", err)
 	}
 	return nil
 }
@@ -269,9 +279,34 @@ type UserLiveMetrics struct {
 	WordsLearned  int    `json:"words_learned"`
 }
 
+type WeekDayProgress struct {
+	Short string `json:"short"`
+	Full  string `json:"full"`
+	Done  bool   `json:"done"`
+}
+
+type UserDashboardSummary struct {
+	Streak           int               `json:"streak"`
+	ExchangesToday   int               `json:"exchanges_today"`
+	DailyGoal        int               `json:"daily_goal"`
+	CorrectionsToday int               `json:"corrections_today"`
+	WordsLearned     int               `json:"words_learned"`
+	HasPlacement     bool              `json:"has_placement"`
+	CurrentBand      float64           `json:"current_band"`
+	CurrentBandStr   string            `json:"current_band_str"`
+	TargetBand       float64           `json:"target_band"`
+	TargetBandStr    string            `json:"target_band_str"`
+	ExamLabel        string            `json:"exam_label"`
+	WeeksCount       int               `json:"weeks_count"`
+	ProgressPct      int               `json:"progress_pct"`
+	TargetDateLabel  string            `json:"target_date_label"`
+	WeekDays         []WeekDayProgress `json:"week_days"`
+	CompletedDays    int               `json:"completed_days"`
+}
+
 func (r *UserRepository) GetUserLiveMetrics(ctx context.Context, userID int64) UserLiveMetrics {
 	m := UserLiveMetrics{
-		StreakDays:    1,
+		StreakDays:    0,
 		TotalPractice: "0.0h",
 		WordsLearned:  0,
 	}
@@ -296,23 +331,148 @@ func (r *UserRepository) GetUserLiveMetrics(ctx context.Context, userID int64) U
 	frac := tenths % 10
 	m.TotalPractice = intToStr(whole) + "." + intToStr(frac) + "h"
 
-	var activeDays int
 	_ = r.db.QueryRow(ctx, `
-        SELECT COUNT(DISTINCT DATE(created_at))
-        FROM attempts
-        WHERE user_id = $1
-    `, userID).Scan(&activeDays)
-	if activeDays > 0 {
-		m.StreakDays = activeDays
-	}
+        SELECT COALESCE(
+            (SELECT streak FROM daily_progress WHERE user_id = $1 AND day = CURRENT_DATE AND completed = TRUE),
+            (SELECT streak FROM daily_progress WHERE user_id = $1 AND day = CURRENT_DATE - INTERVAL '1 day' AND completed = TRUE),
+            0
+        )
+    `, userID).Scan(&m.StreakDays)
 
 	_ = r.db.QueryRow(ctx, `
         SELECT COUNT(*)
-        FROM vocabulary
+        FROM user_vocabulary
         WHERE user_id = $1
     `, userID).Scan(&m.WordsLearned)
 
 	return m
+}
+
+func (r *UserRepository) GetUserDashboardData(ctx context.Context, userID int64) UserDashboardSummary {
+	d := UserDashboardSummary{
+		DailyGoal:       10,
+		CurrentBandStr:  "—",
+		TargetBand:      7.0,
+		TargetBandStr:   "7.0",
+		ExamLabel:       "IELTS Academic",
+		WeeksCount:      4,
+		ProgressPct:     0,
+		TargetDateLabel: "Belum ada placement test",
+		WeekDays: []WeekDayProgress{
+			{Short: "M", Full: "Mon"},
+			{Short: "T", Full: "Tue"},
+			{Short: "W", Full: "Wed"},
+			{Short: "T", Full: "Thu"},
+			{Short: "F", Full: "Fri"},
+			{Short: "S", Full: "Sat"},
+			{Short: "S", Full: "Sun"},
+		},
+	}
+	if r.db == nil || userID <= 0 {
+		return d
+	}
+
+	_ = r.db.QueryRow(ctx, `
+        SELECT COALESCE(exchanges, 0), COALESCE(corrections, 0)
+        FROM daily_progress
+        WHERE user_id = $1 AND day = CURRENT_DATE
+    `, userID).Scan(&d.ExchangesToday, &d.CorrectionsToday)
+
+	_ = r.db.QueryRow(ctx, `
+        SELECT COALESCE(
+            (SELECT streak FROM daily_progress WHERE user_id = $1 AND day = CURRENT_DATE AND completed = TRUE),
+            (SELECT streak FROM daily_progress WHERE user_id = $1 AND day = CURRENT_DATE - INTERVAL '1 day' AND completed = TRUE),
+            0
+        )
+    `, userID).Scan(&d.Streak)
+
+	_ = r.db.QueryRow(ctx, `
+        SELECT COUNT(*) FROM user_vocabulary WHERE user_id = $1
+    `, userID).Scan(&d.WordsLearned)
+
+	var examID string
+	var estBand float64
+	if err := r.db.QueryRow(ctx, `
+        SELECT exam_id, estimated_band
+        FROM placements
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT 1
+    `, userID).Scan(&examID, &estBand); err == nil && estBand > 0 {
+		d.HasPlacement = true
+		d.CurrentBand = estBand
+		if strings.Contains(strings.ToLower(examID), "toefl") {
+			d.ExamLabel = "TOEFL iBT"
+			d.CurrentBandStr = strconv.Itoa(int(estBand + 0.5))
+			d.TargetBand = 100
+			d.TargetBandStr = "100"
+		} else {
+			d.ExamLabel = "IELTS Academic"
+			d.CurrentBandStr = fmt.Sprintf("%.1f", estBand)
+			d.TargetBand = 7.5
+			d.TargetBandStr = "7.5"
+		}
+	}
+
+	var planExamID string
+	var planTarget float64
+	var planWeeks int
+	var planCreated time.Time
+	if err := r.db.QueryRow(ctx, `
+        SELECT exam_id, target_band, COALESCE(NULLIF(weeks_count, 0), weeks, 4), created_at
+        FROM study_plans
+        WHERE user_id = $1 AND active = TRUE
+        ORDER BY created_at DESC
+        LIMIT 1
+    `, userID).Scan(&planExamID, &planTarget, &planWeeks, &planCreated); err == nil && planTarget > 0 {
+		d.TargetBand = planTarget
+		d.WeeksCount = planWeeks
+		if strings.Contains(strings.ToLower(planExamID), "toefl") {
+			d.ExamLabel = "TOEFL iBT"
+			d.TargetBandStr = strconv.Itoa(int(planTarget + 0.5))
+		} else {
+			d.ExamLabel = "IELTS Academic"
+			d.TargetBandStr = fmt.Sprintf("%.1f", planTarget)
+		}
+		targetDate := planCreated.AddDate(0, 0, planWeeks*7)
+		d.TargetDateLabel = "Target: " + targetDate.Format("02 Jan 2006")
+	}
+
+	if d.HasPlacement && d.TargetBand > 0 {
+		pct := int((d.CurrentBand / d.TargetBand) * 100)
+		if pct > 100 {
+			pct = 100
+		}
+		if pct < 0 {
+			pct = 0
+		}
+		d.ProgressPct = pct
+	}
+
+	rows, err := r.db.Query(ctx, `
+        SELECT EXTRACT(ISODOW FROM day)::int AS dow
+        FROM daily_progress
+        WHERE user_id = $1
+          AND day >= date_trunc('week', CURRENT_DATE)::date
+          AND day < (date_trunc('week', CURRENT_DATE) + INTERVAL '7 days')::date
+          AND (completed = TRUE OR exchanges > 0)
+    `, userID)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var dow int
+			if scanErr := rows.Scan(&dow); scanErr == nil && dow >= 1 && dow <= 7 {
+				d.WeekDays[dow-1].Done = true
+			}
+		}
+	}
+	for _, wd := range d.WeekDays {
+		if wd.Done {
+			d.CompletedDays++
+		}
+	}
+
+	return d
 }
 
 func intToStr(n int) string {

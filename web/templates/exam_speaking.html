@@ -243,35 +243,71 @@
 
         async evaluateSpeaking() {
             if (this.evaluating) return;
-            if (this.wordCount() < 5) {
-                this.evalError = 'Ucapkan atau ketik minimal 5 kata terlebih dahulu sebelum menilai.';
+            if (this.wordCount() < 8) {
+                this.evalError = 'Ucapkan atau ketik minimal 8 kata (2-3 kalimat) terlebih dahulu sebelum menilai.';
                 return;
             }
 
             const card = this.activeCard();
+            const duration = this.speakSeconds > 0 ? this.speakSeconds : Math.max(5, Math.round(this.wordCount() / 2));
+            const wpm = Math.round(this.wordCount() / (duration / 60));
+            const fullPrompt = card
+                ? (card.title + (card.prompt && card.prompt !== card.title ? '\n' + card.prompt : '') +
+                   (Array.isArray(card.bullet_points) && card.bullet_points.length ? '\nYou should say:\n- ' + card.bullet_points.join('\n- ') : ''))
+                : 'Describe a place you like to visit';
+
             this.evaluating = true;
             this.evalError = '';
 
             try {
-                const res = await fetch('/api/exam/speaking/evaluate', {
+                const res = await fetch('/api/exam/speaking/submit', {
                     method: 'POST',
                     headers: this.authHeaders(true),
                     credentials: 'same-origin',
                     body: JSON.stringify({
-                        cue_card_id: card ? card.id : '',
-                        topic: card ? card.title : '',
-                        prompt: card ? card.prompt : '',
-                        bullet_points: card ? (card.bullet_points || []) : [],
+                        question_id: card && typeof card.question_id === 'number' ? card.question_id : 0,
+                        part: card && card.part ? card.part : 'Part 2',
+                        question: fullPrompt,
                         transcript: this.transcript,
-                        duration_seconds: this.speakSeconds
+                        duration_sec: duration,
+                        wpm: wpm,
+                        fillers: 0
                     })
                 });
                 const data = await res.json();
                 if (!res.ok) {
-                    this.evalError = data.message || 'Gagal mengevaluasi jawaban speaking.';
+                    this.evalError = data.error || data.message || 'Gagal mengevaluasi jawaban speaking.';
                     return;
                 }
-                this.evaluation = data;
+                const fb = data.feedback || {};
+                const crit = fb.criteria || {};
+                const sampleText = fb.sample_better_answer || '';
+                const improvements = Array.isArray(fb.improvements)
+                    ? fb.improvements.map(item => typeof item === 'string'
+                        ? { original: '', improved: item, reason: '' }
+                        : item)
+                    : [];
+                const vocabUpgrades = Array.isArray(fb.vocab_suggestions)
+                    ? fb.vocab_suggestions.map(v => typeof v === 'string'
+                        ? { basic: 'Upgrade', advanced: v, example: '' }
+                        : v)
+                    : [];
+
+                this.evaluation = {
+                    evaluator: 'IELTS AI Examiner (Saved)',
+                    overall_band: fb.band || 0,
+                    fluency_coherence: crit.fluency_coherence || fb.band || 0,
+                    lexical_resource: crit.lexical || fb.band || 0,
+                    grammatical_range: crit.grammar || fb.band || 0,
+                    pronunciation: crit.pronunciation || fb.band || 0,
+                    feedback: (fb.strengths && fb.strengths.length)
+                        ? 'Penilaian tersimpan ke riwayat latihan Exam Hub Anda.'
+                        : 'Evaluasi selesai dan tersimpan ke database.',
+                    strengths: fb.strengths || [],
+                    improvements: improvements,
+                    vocabulary_upgrades: vocabUpgrades,
+                    sample_answer: sampleText
+                };
             } catch (err) {
                 console.error('Error evaluating speaking:', err);
                 this.evalError = 'Terjadi kesalahan jaringan saat menghubungi AI Examiner.';
@@ -284,8 +320,7 @@
             const clean = (this.transcript || '').trim();
             return clean ? clean.split(/\s+/).length : 0;
         }
-     }"
-     x-init="init()">
+     }">
 
     <!-- Top Navigation Bar -->
     <div class="flex flex-wrap items-center justify-between gap-3">

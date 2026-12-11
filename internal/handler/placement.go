@@ -21,6 +21,11 @@ func NewPlacementHandler(placementSvc *service.PlacementService, planSvc *servic
 	}
 }
 
+func sanitizePlacementQuestion(q service.PlacementQuestion) service.PlacementQuestion {
+	q.Explanation = ""
+	return q
+}
+
 // GET /exam/placement — halaman mulai & pengerjaan adaptif
 func (h *PlacementHandler) ShowPlacementPage(c echo.Context) error {
 	email, _ := c.Get("email").(string)
@@ -46,7 +51,7 @@ type startPlacementRequest struct {
 	ExamID string `json:"exam_id"`
 }
 
-// POST /api/exam/placement/start — return session_id + soal pertama
+// POST /api/exam/placement/start — return session_id + soal pertama (tanpa explanation)
 func (h *PlacementHandler) StartPlacement(c echo.Context) error {
 	userID, _ := c.Get("user_id").(int64)
 
@@ -58,7 +63,7 @@ func (h *PlacementHandler) StartPlacement(c echo.Context) error {
 
 	sess, err := h.placementSvc.StartPlacement(c.Request().Context(), userID, req.ExamID)
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memulai placement test"})
 	}
 
 	return c.JSON(http.StatusOK, map[string]any{
@@ -66,7 +71,7 @@ func (h *PlacementHandler) StartPlacement(c echo.Context) error {
 		"exam_id":         sess.ExamID,
 		"total_questions": sess.TotalQuestions,
 		"current_index":   0,
-		"question":        sess.Questions[0],
+		"question":        sanitizePlacementQuestion(sess.Questions[0]),
 	})
 }
 
@@ -76,36 +81,40 @@ type answerPlacementRequest struct {
 	Answer    int    `json:"answer"`
 }
 
-// POST /api/exam/placement/answer — return next question atau result
+// POST /api/exam/placement/answer — validasi kepemilikan & urutan, return next question atau result
 func (h *PlacementHandler) AnswerPlacement(c echo.Context) error {
+	userID, _ := c.Get("user_id").(int64)
+
 	var req answerPlacementRequest
-	if err := c.Bind(&req); err != nil || req.SessionID == "" {
+	if err := c.Bind(&req); err != nil || strings.TrimSpace(req.SessionID) == "" {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "request tidak valid"})
 	}
 
 	ctx := c.Request().Context()
-	sess, isCorrect, err := h.placementSvc.SubmitAnswer(ctx, req.SessionID, req.Index, req.Answer)
+	sess, isCorrect, explanation, err := h.placementSvc.SubmitAnswer(ctx, userID, req.SessionID, req.Index, req.Answer)
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
 	}
 
 	if sess.CurrentIndex >= sess.TotalQuestions {
-		res, err := h.placementSvc.FinishPlacement(ctx, sess.ID)
+		res, err := h.placementSvc.FinishPlacement(ctx, userID, sess.ID)
 		if err != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal menyelesaikan placement test"})
 		}
 		return c.JSON(http.StatusOK, map[string]any{
-			"done":       true,
-			"is_correct": isCorrect,
-			"result_id":  res.ID,
-			"result":     res,
+			"done":        true,
+			"is_correct":  isCorrect,
+			"explanation": explanation,
+			"result_id":   res.ID,
+			"result":      res,
 		})
 	}
 
-	nextQ := sess.Questions[sess.CurrentIndex]
+	nextQ := sanitizePlacementQuestion(sess.Questions[sess.CurrentIndex])
 	return c.JSON(http.StatusOK, map[string]any{
 		"done":            false,
 		"is_correct":      isCorrect,
+		"explanation":     explanation,
 		"current_index":   sess.CurrentIndex,
 		"total_questions": sess.TotalQuestions,
 		"difficulty":      nextQ.Difficulty,
@@ -113,8 +122,9 @@ func (h *PlacementHandler) AnswerPlacement(c echo.Context) error {
 	})
 }
 
-// GET /exam/placement/result/:id — render result
+// GET /exam/placement/result/:id — render result khusus pemilik user_id
 func (h *PlacementHandler) ShowPlacementResult(c echo.Context) error {
+	userID, _ := c.Get("user_id").(int64)
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
 		return c.Redirect(http.StatusSeeOther, "/exam/placement")
@@ -126,7 +136,7 @@ func (h *PlacementHandler) ShowPlacementResult(c echo.Context) error {
 		initial = strings.ToUpper(email[:1])
 	}
 
-	res, err := h.placementSvc.GetPlacementResult(c.Request().Context(), id)
+	res, err := h.placementSvc.GetPlacementResult(c.Request().Context(), userID, id)
 	if err != nil {
 		return c.Redirect(http.StatusSeeOther, "/exam/placement")
 	}
@@ -163,7 +173,7 @@ func (h *PlacementHandler) GenerateStudyPlanAPI(c echo.Context) error {
 		req.WeaknessMap,
 	)
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal membuat study plan"})
 	}
 
 	return c.JSON(http.StatusOK, map[string]any{
@@ -191,5 +201,36 @@ func (h *PlacementHandler) ShowStudyPlanPage(c echo.Context) error {
 		"UserInitial": initial,
 		"CurrentPath": "/exam",
 		"Plan":        plan,
+	})
+}
+
+type togglePlanTaskRequest struct {
+	Week int `json:"week"`
+	Day  int `json:"day"`
+}
+
+// PATCH /api/exam/plan/:id/toggle — simpan status centang harian study plan ke PostgreSQL
+func (h *PlacementHandler) ToggleStudyPlanTaskAPI(c echo.Context) error {
+	userID, _ := c.Get("user_id").(int64)
+	planID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || planID <= 0 {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "plan id tidak valid"})
+	}
+
+	var req togglePlanTaskRequest
+	if err := c.Bind(&req); err != nil || req.Week <= 0 || req.Day <= 0 {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "parameter week dan day wajib diisi"})
+	}
+
+	completed, err := h.planSvc.ToggleDayTask(c.Request().Context(), userID, planID, req.Week, req.Day)
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
+	}
+
+	return c.JSON(http.StatusOK, map[string]any{
+		"plan_id":   planID,
+		"week":      req.Week,
+		"day":       req.Day,
+		"completed": completed,
 	})
 }

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -39,11 +40,18 @@ func userInitial(email string) string {
 }
 
 func (h *PageHandler) basePageData(c echo.Context, title string, user *model.User) map[string]interface{} {
+	userRepo := repository.NewUserRepository(h.DB)
+	dash := userRepo.GetUserDashboardData(c.Request().Context(), user.ID)
+	weekJSON, _ := json.Marshal(dash.WeekDays)
+
 	return map[string]interface{}{
-		"Title":       title,
-		"User":        user,
-		"UserInitial": userInitial(user.Email),
-		"CurrentPath": c.Path(),
+		"Title":        title,
+		"User":         user,
+		"UserInitial":  userInitial(user.Email),
+		"CurrentPath":  c.Path(),
+		"Dash":         dash,
+		"WeekDaysJSON": string(weekJSON),
+		"HeaderStreak": dash.Streak,
 	}
 }
 
@@ -55,12 +63,12 @@ func (h *PageHandler) Dashboard(c echo.Context) error {
 	}
 
 	data := h.basePageData(c, "Dashboard — EngCoach", user)
+	dash, _ := data["Dash"].(repository.UserDashboardSummary)
 	data["Stats"] = DashboardStats{
-		Streak:          5,
-		ExchangesToday:  12,
-		DailyGoal:       15,
-		GrammarAccuracy: 88,
-		WordsLearned:    42,
+		Streak:         dash.Streak,
+		ExchangesToday: dash.ExchangesToday,
+		DailyGoal:      dash.DailyGoal,
+		WordsLearned:   dash.WordsLearned,
 	}
 
 	return c.Render(http.StatusOK, "dashboard.html", data)

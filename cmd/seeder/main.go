@@ -567,9 +567,6 @@ func main() {
     `
 	_, _ = db.ExecContext(ctx, dropConstraintSQL)
 
-	_, _ = db.ExecContext(ctx, `DELETE FROM exam_questions WHERE exam_id = 'ielts_academic' AND skill = 'writing';`)
-	_, _ = db.ExecContext(ctx, `DELETE FROM questions WHERE LOWER(section) = 'writing';`)
-
 	client := &http.Client{Timeout: 25 * time.Second}
 	var allWritingRows []WritingSeedRow
 	seenPrompts := make(map[string]bool)
@@ -604,13 +601,42 @@ func main() {
 	hfT2 := fetchHuggingFaceTask2(client, 18)
 	fmt.Printf("   [HuggingFace Task 2] +%d soal Academic Task 2 (250 kata, 40 menit)\n", appendUnique(hfT2))
 
+	if len(allWritingRows) == 0 {
+		log.Fatal("Gagal mengunduh dataset Writing (0 soal diperoleh). Database dibiarkan utuh tanpa perubahan.")
+	}
+
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		log.Fatalf("Gagal memulai transaksi database: %v", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
 	insertedQuestions := 0
 	for _, r := range allWritingRows {
 		detailsJSON, _ := json.Marshal(r.Details)
-		_, _ = db.ExecContext(ctx, `
-            INSERT INTO exam_questions (exam_id, skill, title, passage_text, audio_url, questions)
-            VALUES ($1, $2, $3, $4, NULL, $5::jsonb)
-        `, targetExamID, targetSection, r.Title, r.PassageText, string(detailsJSON))
+
+		var existingExamQID int64
+		errExamQ := tx.QueryRowContext(ctx, `
+            SELECT id FROM exam_questions
+            WHERE exam_id = $1 AND skill = $2 AND title = $3
+            LIMIT 1
+        `, targetExamID, targetSection, r.Title).Scan(&existingExamQID)
+		if errExamQ == nil && existingExamQID > 0 {
+			if _, err := tx.ExecContext(ctx, `
+                UPDATE exam_questions
+                SET passage_text = $1, questions = $2::jsonb
+                WHERE id = $3
+            `, r.PassageText, string(detailsJSON), existingExamQID); err != nil {
+				log.Fatalf("Gagal update exam_questions: %v", err)
+			}
+		} else {
+			if _, err := tx.ExecContext(ctx, `
+                INSERT INTO exam_questions (exam_id, skill, title, passage_text, audio_url, questions)
+                VALUES ($1, $2, $3, $4, NULL, $5::jsonb)
+            `, targetExamID, targetSection, r.Title, r.PassageText, string(detailsJSON)); err != nil {
+				log.Fatalf("Gagal insert exam_questions: %v", err)
+			}
+		}
 
 		timeLimitSec := r.DurationMinutes * 60
 		taskLabel := "Task 2 · Essay"
@@ -645,19 +671,38 @@ func main() {
 		}
 
 		pgArrayLiteral := fmt.Sprintf(`{"ielts","%s","writing","%s"}`, targetExamID, r.TaskType)
-		_, err = db.ExecContext(ctx, `
-            INSERT INTO questions (exam_id, section, task_type, difficulty, payload, tags)
-            VALUES ($1, $2, $3, $4, $5::jsonb, $6::text[])
-        `, targetExamID, targetSection, r.TaskType, "medium", string(payloadBytes), pgArrayLiteral)
-		if err != nil {
-			log.Printf("   [ERROR INSERT questions]: %v", err)
-			continue
+
+		var existingQID int64
+		errQ := tx.QueryRowContext(ctx, `
+            SELECT id FROM questions
+            WHERE exam_id = $1 AND LOWER(section) = LOWER($2) AND payload->>'title' = $3
+            LIMIT 1
+        `, targetExamID, targetSection, r.Title).Scan(&existingQID)
+		if errQ == nil && existingQID > 0 {
+			if _, err := tx.ExecContext(ctx, `
+                UPDATE questions
+                SET task_type = $1, difficulty = $2, payload = $3::jsonb, tags = $4::text[]
+                WHERE id = $5
+            `, r.TaskType, "medium", string(payloadBytes), pgArrayLiteral, existingQID); err != nil {
+				log.Fatalf("Gagal update questions: %v", err)
+			}
+		} else {
+			if _, err := tx.ExecContext(ctx, `
+                INSERT INTO questions (exam_id, section, task_type, difficulty, payload, tags)
+                VALUES ($1, $2, $3, $4, $5::jsonb, $6::text[])
+            `, targetExamID, targetSection, r.TaskType, "medium", string(payloadBytes), pgArrayLiteral); err != nil {
+				log.Fatalf("Gagal insert questions: %v", err)
+			}
 		}
 		insertedQuestions++
+	}
+
+	if err := tx.Commit(); err != nil {
+		log.Fatalf("Gagal commit transaksi seeder: %v", err)
 	}
 
 	var countT1, countT2 int
 	_ = db.QueryRowContext(ctx, `SELECT COUNT(*) FROM questions WHERE LOWER(section) = 'writing' AND task_type = 'task_1'`).Scan(&countT1)
 	_ = db.QueryRowContext(ctx, `SELECT COUNT(*) FROM questions WHERE LOWER(section) = 'writing' AND task_type = 'task_2'`).Scan(&countT2)
-	fmt.Printf("3. SELESAI! Total %d soal Writing tersimpan (Task 1 = %d soal [150 kata, 20m], Task 2 = %d soal [250 kata, 40m]).\n", insertedQuestions, countT1, countT2)
+	fmt.Printf("3. SELESAI! Total %d soal Writing di-upsert aman tanpa menghapus riwayat user (Task 1 = %d soal, Task 2 = %d soal).\n", insertedQuestions, countT1, countT2)
 }

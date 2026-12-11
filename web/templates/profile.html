@@ -9,12 +9,11 @@
         educationLevel: {{printf "%q" (or .User.EducationLevel "Kuliah")}},
         schoolName: {{printf "%q" .User.SchoolName}},
         avatarUrl: {{printf "%q" .User.AvatarURL}},
-        replyLang: '{{.User.ReplyLang}}',
+        replyLang: {{printf "%q" .User.ReplyLang}},
         voiceEnabled: {{.User.VoiceEnabled}},
         dailyReminderEnabled: {{.User.DailyReminderEnabled}},
         darkModeEnabled: {{.User.DarkModeEnabled}}
-     })"
-     x-init="init()">
+     })">
 
     <!-- MOBILE & DESKTOP HEADER -->
         <!-- DESKTOP 2-COLUMN GRID -->
@@ -34,12 +33,12 @@
                                 <img :src="avatarUrl" alt="Profile Photo" class="w-full h-full object-cover">
                             </template>
                             <template x-if="!avatarUrl">
-                                <span x-text="name ? name.charAt(0).toUpperCase() : '{{.UserInitial}}'"></span>
+                                <span x-text="(name || email || 'U').charAt(0).toUpperCase()"></span>
                             </template>
                         </div>
 
                         <div class="min-w-0 space-y-1">
-                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 truncate" x-text="name || '{{.User.Name}}'"></h3>
+                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 truncate" x-text="name || email"></h3>
                             <p class="text-xs text-slate-500 truncate">{{.User.Email}}</p>
 
                             <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -151,20 +150,20 @@
 
                     <div class="grid grid-cols-3 gap-1.5 p-1 rounded-full bg-[#ECEEF2] border border-slate-200/80">
                         <button type="button"
-                                @click="setReplyLang('english')"
-                                :class="replyLang === 'english' ? 'bg-[#785819] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                @click="setReplyLang('en')"
+                                :class="replyLang === 'en' ? 'bg-[#785819] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
                                 class="py-2 px-3 rounded-full text-xs font-extrabold transition">
                             English
                         </button>
                         <button type="button"
-                                @click="setReplyLang('indonesian')"
-                                :class="replyLang === 'indonesian' ? 'bg-[#785819] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                @click="setReplyLang('id')"
+                                :class="replyLang === 'id' ? 'bg-[#785819] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
                                 class="py-2 px-3 rounded-full text-xs font-extrabold transition">
                             Indonesian
                         </button>
                         <button type="button"
-                                @click="setReplyLang('bilingual')"
-                                :class="replyLang === 'bilingual' ? 'bg-[#785819] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                                @click="setReplyLang('mix')"
+                                :class="replyLang === 'mix' ? 'bg-[#785819] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
                                 class="py-2 px-3 rounded-full text-xs font-extrabold transition">
                             Bilingual
                         </button>
@@ -356,7 +355,7 @@ function profileSettingsApp(initial) {
         schoolName: initial.schoolName || '',
         avatarUrl: initial.avatarUrl || '',
 
-        replyLang: initial.replyLang || 'bilingual',
+        replyLang: ({english:'en',indonesian:'id',bilingual:'mix'}[initial.replyLang] || initial.replyLang || 'mix'),
         voiceEnabled: !!initial.voiceEnabled,
         dailyReminderEnabled: !!initial.dailyReminderEnabled,
         darkModeEnabled: !!initial.darkModeEnabled,
