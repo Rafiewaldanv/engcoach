@@ -232,29 +232,17 @@ func renderExamTemplate(primaryTpl, secondaryTpl, title string) echo.HandlerFunc
 	}
 }
 
-func RegisterExamQuestionBank(e *echo.Echo) {
-	if e == nil {
+func RegisterExamQuestionBank(g *echo.Group) {
+	if g == nil {
 		return
 	}
 
-	e.GET("/api/exam/questions", GetExamQuestions)
-	e.GET("/api/exam/listening/questions", GetListeningQuestions)
+	g.GET("/api/exam/questions", GetExamQuestions)
+	g.GET("/api/exam/listening/questions", GetListeningQuestions)
 
-	e.GET("/exam/reading", renderExamTemplate("exam_reading.html", "reading.html", "IELTS Reading Practice"))
-	e.GET("/exam/listening", renderExamTemplate("exam_listening.html", "listening.html", "IELTS Listening Practice"))
-	e.GET("/exam/placement", renderExamTemplate("exam_placement.html", "placement.html", "Diagnostic Placement Test"))
-	e.GET("/exam/mock", renderExamTemplate("exam_mock.html", "mock.html", "IELTS Mini Mock Test"))
-
-	hasPlacementStart := false
-	for _, r := range e.Routes() {
-		if r.Method == http.MethodPost && r.Path == "/api/exam/placement/start" {
-			hasPlacementStart = true
-			break
-		}
-	}
-	if !hasPlacementStart {
-		e.POST("/api/exam/placement/start", StartPlacementDiagnostic)
-	}
+	g.GET("/exam/reading", renderExamTemplate("exam_reading.html", "reading.html", "IELTS Reading Practice"))
+	g.GET("/exam/listening", renderExamTemplate("exam_listening.html", "listening.html", "IELTS Listening Practice"))
+	g.GET("/exam/mock", renderExamTemplate("exam_mock.html", "mock.html", "IELTS Mini Mock Test"))
 }
 
 func fallbackExamPackages(skill string) []ExamQuestionPackage {

@@ -123,9 +123,6 @@ func main() {
 	pageHandler := &handler.PageHandler{
 		DB: dbPool,
 	}
-	llmTestHandler := &handler.LLMTestHandler{
-		LLM: llmClient,
-	}
 	chatHandler := &handler.ChatHandler{
 		ChatService: chatService,
 	}
@@ -142,86 +139,22 @@ func main() {
 	placementHandler := handler.NewPlacementHandler(placementService, studyPlanService)
 	userRepo := repository.NewUserRepository(dbPool)
 	profileHandler := handler.NewProfileHandler(userRepo)
-
 	// Public Frontend Routes
 	e.GET("/", func(c echo.Context) error {
 		return c.Render(http.StatusOK, "index.html", map[string]interface{}{
-			"Title": "EngCoach â€” AI English & Exam Prep",
+			"Title": "EngCoach — AI English & Exam Prep",
 		})
 	})
 	e.GET("/login", func(c echo.Context) error {
 		return c.Render(http.StatusOK, "login.html", map[string]interface{}{
-			"Title": "Masuk â€” EngCoach",
+			"Title": "Masuk — EngCoach",
 		})
 	})
 	e.GET("/register", func(c echo.Context) error {
 		return c.Render(http.StatusOK, "register.html", map[string]interface{}{
-			"Title": "Daftar â€” EngCoach",
+			"Title": "Daftar — EngCoach",
 		})
 	})
-
-	// Protected App Page Routes
-	protectedPages := e.Group("", authmw.JWTAuth(jwtSecret))
-	protectedPages.GET("/exam", examHandler.ShowExamPage)
-	protectedPages.GET("/exam/writing", writingHandler.ListWritingPage)
-	protectedPages.GET("/exam/writing/:id", writingHandler.ShowWritingEditor)
-	protectedPages.POST("/api/exam/writing/submit", writingHandler.SubmitWriting)
-	protectedPages.GET("/exam/speaking", speakingHandler.ShowSpeakingHub)
-	protectedPages.GET("/exam/speaking/:part", speakingHandler.ShowSpeakingPart)
-	protectedPages.POST("/api/exam/speaking/submit", speakingHandler.SubmitSpeaking)
-	protectedPages.GET("/exam/placement", placementHandler.ShowPlacementPage)
-	protectedPages.POST("/api/exam/placement/start", placementHandler.StartPlacement)
-	protectedPages.POST("/api/exam/placement/answer", placementHandler.AnswerPlacement)
-	protectedPages.GET("/exam/placement/result/:id", placementHandler.ShowPlacementResult)
-	protectedPages.POST("/api/exam/plan/generate", placementHandler.GenerateStudyPlanAPI)
-	protectedPages.GET("/exam/plan", placementHandler.ShowStudyPlanPage)
-	protectedPages.GET("/api/profile", profileHandler.GetProfileAPI)
-	protectedPages.PUT("/api/profile/settings", profileHandler.UpdateSettings)
-	protectedPages.PUT("/api/profile/update", profileHandler.UpdateProfile)
-	protectedPages.POST("/api/auth/logout", profileHandler.Logout)
-	protectedPages.GET("/api/exam/progress", examHandler.GetProgress)
-	protectedPages.GET("/dashboard", pageHandler.Dashboard)
-	protectedPages.GET("/exam", examHandler.ShowExamPage)
-	protectedPages.GET("/exam/writing", writingHandler.ListWritingPage)
-	protectedPages.GET("/exam/writing/:id", writingHandler.ShowWritingEditor)
-	protectedPages.POST("/api/exam/writing/submit", writingHandler.SubmitWriting)
-	protectedPages.GET("/exam/speaking", speakingHandler.ShowSpeakingHub)
-	protectedPages.GET("/exam/speaking/:part", speakingHandler.ShowSpeakingPart)
-	protectedPages.POST("/api/exam/speaking/submit", speakingHandler.SubmitSpeaking)
-	protectedPages.GET("/exam/placement", placementHandler.ShowPlacementPage)
-	protectedPages.POST("/api/exam/placement/start", placementHandler.StartPlacement)
-	protectedPages.POST("/api/exam/placement/answer", placementHandler.AnswerPlacement)
-	protectedPages.GET("/exam/placement/result/:id", placementHandler.ShowPlacementResult)
-	protectedPages.POST("/api/exam/plan/generate", placementHandler.GenerateStudyPlanAPI)
-	protectedPages.GET("/exam/plan", placementHandler.ShowStudyPlanPage)
-	protectedPages.GET("/api/profile", profileHandler.GetProfileAPI)
-	protectedPages.PUT("/api/profile/settings", profileHandler.UpdateSettings)
-	protectedPages.PUT("/api/profile/update", profileHandler.UpdateProfile)
-	protectedPages.POST("/api/auth/logout", profileHandler.Logout)
-	protectedPages.GET("/api/exam/progress", examHandler.GetProgress)
-	protectedPages.GET("/chat", pageHandler.Chat)
-	protectedPages.GET("/exam", examHandler.ShowExamPage)
-	protectedPages.GET("/exam/writing", writingHandler.ListWritingPage)
-	protectedPages.GET("/exam/writing/:id", writingHandler.ShowWritingEditor)
-	protectedPages.POST("/api/exam/writing/submit", writingHandler.SubmitWriting)
-	protectedPages.GET("/exam/speaking", speakingHandler.ShowSpeakingHub)
-	protectedPages.GET("/exam/speaking/:part", speakingHandler.ShowSpeakingPart)
-	protectedPages.POST("/api/exam/speaking/submit", speakingHandler.SubmitSpeaking)
-	protectedPages.GET("/exam/placement", placementHandler.ShowPlacementPage)
-	protectedPages.POST("/api/exam/placement/start", placementHandler.StartPlacement)
-	protectedPages.POST("/api/exam/placement/answer", placementHandler.AnswerPlacement)
-	protectedPages.GET("/exam/placement/result/:id", placementHandler.ShowPlacementResult)
-	protectedPages.POST("/api/exam/plan/generate", placementHandler.GenerateStudyPlanAPI)
-	protectedPages.GET("/exam/plan", placementHandler.ShowStudyPlanPage)
-	protectedPages.GET("/api/profile", profileHandler.GetProfileAPI)
-	protectedPages.PUT("/api/profile/settings", profileHandler.UpdateSettings)
-	protectedPages.PUT("/api/profile/update", profileHandler.UpdateProfile)
-	protectedPages.POST("/api/auth/logout", profileHandler.Logout)
-	protectedPages.GET("/api/exam/progress", examHandler.GetProgress)
-	protectedPages.GET("/daily", pageHandler.Daily)
-	protectedPages.GET("/exam", pageHandler.Exam)
-	protectedPages.GET("/dictionary", pageHandler.Dictionary)
-	protectedPages.GET("/profile", profileHandler.ShowProfilePage)
 
 	// Health Check
 	e.GET("/health", func(c echo.Context) error {
@@ -246,29 +179,50 @@ func main() {
 	authGroup.POST("/logout", authHandler.Logout)
 	authGroup.GET("/me", authHandler.Me, authmw.JWTAuth(jwtSecret))
 
-	// LLM Test Route
-	e.POST("/api/llm/ping", llmTestHandler.Ping)
+	// Protected App Pages & API Routes (wajib JWTAuth)
+	protected := e.Group("", authmw.JWTAuth(jwtSecret))
 
-	// Protected Chat API Routes
-	chatGroup := e.Group("/api/chat", authmw.JWTAuth(jwtSecret))
-	chatGroup.POST("/stream", chatHandler.Stream)
-	chatGroup.GET("/history/:id", chatHandler.History)
+	// Core Pages
+	protected.GET("/dashboard", pageHandler.Dashboard)
+	protected.GET("/chat", pageHandler.Chat)
+	protected.GET("/daily", pageHandler.Daily)
+	protected.GET("/dictionary", pageHandler.Dictionary)
+	protected.GET("/profile", profileHandler.ShowProfilePage)
 
-	// Protected Dictionary API Route
-	e.GET("/api/dictionary", dictHandler.Lookup, authmw.JWTAuth(jwtSecret))
+	// Exam Pages & Question Bank (terproteksi login, tanpa route ganda)
+	protected.GET("/exam", pageHandler.Exam)
+	protected.GET("/exam/writing", writingHandler.ListWritingPage)
+	protected.GET("/exam/writing/:id", writingHandler.ShowWritingEditor)
+	protected.GET("/exam/speaking", speakingHandler.ShowSpeakingHub)
+	protected.GET("/exam/speaking/:part", speakingHandler.ShowSpeakingPart)
+	protected.GET("/exam/placement", placementHandler.ShowPlacementPage)
+	protected.GET("/exam/placement/result/:id", placementHandler.ShowPlacementResult)
+	protected.GET("/exam/plan", placementHandler.ShowStudyPlanPage)
+	handler.RegisterExamQuestionBank(protected)
 
-	// Protected Daily Practice API Routes
-	dailyGroup := e.Group("/api/daily", authmw.JWTAuth(jwtSecret))
-	dailyGroup.GET("/today", dailyHandler.Today)
-	dailyGroup.POST("/complete", dailyHandler.Complete)
+	// Exam & Study Plan APIs
+	protected.GET("/api/exam/progress", examHandler.GetProgress)
+	protected.POST("/api/exam/writing/submit", writingHandler.SubmitWriting)
+	protected.POST("/api/exam/speaking/submit", speakingHandler.SubmitSpeaking)
+	protected.GET("/api/exam/speaking/cue-cards", handler.GetSpeakingCueCards)
+	protected.POST("/api/exam/speaking/evaluate", handler.EvaluateSpeaking)
+	protected.POST("/api/exam/placement/start", placementHandler.StartPlacement)
+	protected.POST("/api/exam/placement/answer", placementHandler.AnswerPlacement)
+	protected.POST("/api/exam/plan/generate", placementHandler.GenerateStudyPlanAPI)
 
-	// Protected IELTS Speaking Cue Cards Proxy (YoushowIELTS MCP)
-	speakingGroup := e.Group("/api/exam/speaking", authmw.JWTAuth(jwtSecret))
-	speakingGroup.GET("/cue-cards", handler.GetSpeakingCueCards)
-	speakingGroup.POST("/evaluate", handler.EvaluateSpeaking)
+	// Profile APIs
+	protected.GET("/api/profile", profileHandler.GetProfileAPI)
+	protected.PUT("/api/profile/settings", profileHandler.UpdateSettings)
+	protected.PUT("/api/profile/update", profileHandler.UpdateProfile)
+	protected.POST("/api/auth/logout", profileHandler.Logout)
+
+	// Chat, Dictionary & Daily APIs
+	protected.POST("/api/chat/stream", chatHandler.Stream)
+	protected.GET("/api/chat/history/:id", chatHandler.History)
+	protected.GET("/api/dictionary", dictHandler.Lookup)
+	protected.GET("/api/daily/today", dailyHandler.Today)
+	protected.POST("/api/daily/complete", dailyHandler.Complete)
 
 	log.Printf("EngCoach server running on port %s", port)
-	handler.RegisterResilientFixes(e)
-	handler.RegisterExamQuestionBank(e)
 	e.Logger.Fatal(e.Start(":" + port))
 }
