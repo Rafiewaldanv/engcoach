@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS daily_progress (
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day DATE NOT NULL DEFAULT CURRENT_DATE,
+    exchanges INT NOT NULL DEFAULT 0,
+    corrections INT NOT NULL DEFAULT 0,
+    streak INT NOT NULL DEFAULT 0,
+    completed BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (user_id, day)
+);

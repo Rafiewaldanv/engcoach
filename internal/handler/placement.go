@@ -1,0 +1,195 @@
+package handler
+
+import (
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/labstack/echo/v4"
+	"github.com/username/engcoach/internal/service"
+)
+
+type PlacementHandler struct {
+	placementSvc *service.PlacementService
+	planSvc      *service.StudyPlanService
+}
+
+func NewPlacementHandler(placementSvc *service.PlacementService, planSvc *service.StudyPlanService) *PlacementHandler {
+	return &PlacementHandler{
+		placementSvc: placementSvc,
+		planSvc:      planSvc,
+	}
+}
+
+// GET /exam/placement — halaman mulai & pengerjaan adaptif
+func (h *PlacementHandler) ShowPlacementPage(c echo.Context) error {
+	email, _ := c.Get("email").(string)
+	initial := "U"
+	if len(email) > 0 {
+		initial = strings.ToUpper(email[:1])
+	}
+
+	examID := strings.TrimSpace(c.QueryParam("exam"))
+	if examID == "" {
+		examID = "ielts_academic"
+	}
+
+	return c.Render(http.StatusOK, "exam_placement.html", map[string]any{
+		"Title":       "Adaptive Placement Test — EngCoach",
+		"UserInitial": initial,
+		"CurrentPath": "/exam",
+		"DefaultExam": examID,
+	})
+}
+
+type startPlacementRequest struct {
+	ExamID string `json:"exam_id"`
+}
+
+// POST /api/exam/placement/start — return session_id + soal pertama
+func (h *PlacementHandler) StartPlacement(c echo.Context) error {
+	userID, _ := c.Get("user_id").(int64)
+
+	var req startPlacementRequest
+	_ = c.Bind(&req)
+	if req.ExamID == "" {
+		req.ExamID = "ielts_academic"
+	}
+
+	sess, err := h.placementSvc.StartPlacement(c.Request().Context(), userID, req.ExamID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
+	}
+
+	return c.JSON(http.StatusOK, map[string]any{
+		"session_id":      sess.ID,
+		"exam_id":         sess.ExamID,
+		"total_questions": sess.TotalQuestions,
+		"current_index":   0,
+		"question":        sess.Questions[0],
+	})
+}
+
+type answerPlacementRequest struct {
+	SessionID string `json:"session_id"`
+	Index     int    `json:"index"`
+	Answer    int    `json:"answer"`
+}
+
+// POST /api/exam/placement/answer — return next question atau result
+func (h *PlacementHandler) AnswerPlacement(c echo.Context) error {
+	var req answerPlacementRequest
+	if err := c.Bind(&req); err != nil || req.SessionID == "" {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "request tidak valid"})
+	}
+
+	ctx := c.Request().Context()
+	sess, isCorrect, err := h.placementSvc.SubmitAnswer(ctx, req.SessionID, req.Index, req.Answer)
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
+	}
+
+	if sess.CurrentIndex >= sess.TotalQuestions {
+		res, err := h.placementSvc.FinishPlacement(ctx, sess.ID)
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		}
+		return c.JSON(http.StatusOK, map[string]any{
+			"done":       true,
+			"is_correct": isCorrect,
+			"result_id":  res.ID,
+			"result":     res,
+		})
+	}
+
+	nextQ := sess.Questions[sess.CurrentIndex]
+	return c.JSON(http.StatusOK, map[string]any{
+		"done":            false,
+		"is_correct":      isCorrect,
+		"current_index":   sess.CurrentIndex,
+		"total_questions": sess.TotalQuestions,
+		"difficulty":      nextQ.Difficulty,
+		"question":        nextQ,
+	})
+}
+
+// GET /exam/placement/result/:id — render result
+func (h *PlacementHandler) ShowPlacementResult(c echo.Context) error {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || id <= 0 {
+		return c.Redirect(http.StatusSeeOther, "/exam/placement")
+	}
+
+	email, _ := c.Get("email").(string)
+	initial := "U"
+	if len(email) > 0 {
+		initial = strings.ToUpper(email[:1])
+	}
+
+	res, err := h.placementSvc.GetPlacementResult(c.Request().Context(), id)
+	if err != nil {
+		return c.Redirect(http.StatusSeeOther, "/exam/placement")
+	}
+
+	return c.Render(http.StatusOK, "exam_placement_result.html", map[string]any{
+		"Title":       "Diagnostic Result — EngCoach",
+		"UserInitial": initial,
+		"CurrentPath": "/exam",
+		"Result":      res,
+	})
+}
+
+type regeneratePlanRequest struct {
+	ExamID      string             `json:"exam_id"`
+	TargetBand  float64            `json:"target_band"`
+	Weeks       int                `json:"weeks"`
+	WeaknessMap map[string]float64 `json:"weakness_map"`
+}
+
+// POST /api/exam/plan/generate — trigger generate study plan dari halaman result
+func (h *PlacementHandler) GenerateStudyPlanAPI(c echo.Context) error {
+	userID, _ := c.Get("user_id").(int64)
+	var req regeneratePlanRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "request tidak valid"})
+	}
+
+	plan, err := h.planSvc.GeneratePlan(
+		c.Request().Context(),
+		userID,
+		req.ExamID,
+		req.TargetBand,
+		req.Weeks,
+		req.WeaknessMap,
+	)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
+	}
+
+	return c.JSON(http.StatusOK, map[string]any{
+		"plan_id":      plan.ID,
+		"redirect_url": "/exam/plan",
+	})
+}
+
+// GET /exam/plan — render study plan
+func (h *PlacementHandler) ShowStudyPlanPage(c echo.Context) error {
+	userID, _ := c.Get("user_id").(int64)
+	email, _ := c.Get("email").(string)
+	initial := "U"
+	if len(email) > 0 {
+		initial = strings.ToUpper(email[:1])
+	}
+
+	plan, err := h.planSvc.GetLatestPlan(c.Request().Context(), userID)
+	if err != nil {
+		return c.Redirect(http.StatusSeeOther, "/exam/placement")
+	}
+
+	return c.Render(http.StatusOK, "exam_plan.html", map[string]any{
+		"Title":       plan.Title + " — EngCoach",
+		"UserInitial": initial,
+		"CurrentPath": "/exam",
+		"Plan":        plan,
+	})
+}

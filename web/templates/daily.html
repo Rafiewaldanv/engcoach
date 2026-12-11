@@ -1,0 +1,587 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="max-w-6xl mx-auto pb-24 lg:pb-10 space-y-5"
+     x-data="dailyPracticePage()"
+     x-init="init()">
+
+    <!-- MAIN 2-COLUMN DESKTOP / 1-COLUMN MOBILE GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+
+        <!-- =================================================================== -->
+        <!-- KOLOM KIRI (7 cols di Desktop): Streak, Hero Scenario & Key Phrases -->
+        <!-- =================================================================== -->
+        <div class="lg:col-span-7 space-y-5">
+
+            <!-- 2. HERO SCENARIO CARD (ROYAL INDIGO) -->
+            <div class="dp-hero rounded-[28px] bg-gradient-to-br from-[#4F46E5] via-[#4338CA] to-[#3730A3] p-5 sm:p-7 text-white shadow-lg space-y-6">
+                <!-- Top Metadata Badges -->
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-xs text-white text-xs font-bold"
+                          x-text="'Level: ' + activeScenario.level"></span>
+                    <span class="px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-xs text-white text-xs font-bold">
+                        <span class="hidden sm:inline" x-text="activeScenario.duration + ' · ' + activeScenario.focusBadge"></span>
+                        <span class="sm:hidden" x-text="activeScenario.duration"></span>
+                    </span>
+                </div>
+
+                <!-- Center Icon + Title + Subtitle -->
+                <div class="flex flex-col sm:flex-row items-center text-center sm:text-left gap-4 sm:gap-5 py-1">
+                    <div class="dp-hero-icon w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl bg-white text-[#4338CA] flex items-center justify-center text-3xl shadow-md shrink-0"
+                         x-text="activeScenario.icon"></div>
+                    <div class="space-y-1">
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight"
+                            x-text="activeScenario.title"></h2>
+                        <p class="text-xs sm:text-sm text-indigo-100 font-medium"
+                           x-text="activeScenario.subtitle"></p>
+                    </div>
+                </div>
+
+                <!-- Bottom Stepper + CTA Button (Responsive: Stacked di HP, Sejajar di Desktop) -->
+                <div class="pt-3 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <!-- Step Dots -->
+                    <div class="flex flex-col items-center sm:items-start gap-1.5">
+                        <div class="flex items-center gap-1.5">
+                            <template x-for="(st, idx) in activeScenario.steps" :key="idx">
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button"
+                                            @click="currentStep = idx + 1"
+                                            :class="(idx + 1) === currentStep
+                                                ? 'bg-emerald-400 ring-4 ring-emerald-400/25 scale-110'
+                                                : ((idx + 1) < currentStep ? 'bg-emerald-300' : 'bg-white/30')"
+                                            class="w-2.5 h-2.5 rounded-full transition cursor-pointer"></button>
+                                    <span x-show="idx < activeScenario.steps.length - 1"
+                                          class="w-5 h-[2px] bg-white/25 rounded-full"></span>
+                                </div>
+                            </template>
+                        </div>
+                        <p class="text-[11px] font-semibold text-indigo-100"
+                           x-text="'Step ' + currentStep + ' of ' + activeScenario.steps.length + ' · ' + currentStepLabel()"></p>
+                    </div>
+
+                    <!-- Start Conversation Button -->
+                    <a :href="'/chat?scenario=' + encodeURIComponent(activeScenario.title)"
+                       class="dp-hero-btn w-full sm:w-auto px-6 py-3 rounded-full bg-white hover:bg-indigo-50 text-[#3730A3] text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 shadow-md">
+                        <span>Start Conversation</span>
+                        <span>→</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 3. WHY THIS SCENARIO? (Tampil di posisi ini pada HP, tersembunyi di Desktop karena pindah ke kanan) -->
+            <div class="lg:hidden dp-card rounded-3xl bg-white border border-slate-200/80 p-5 shadow-sm space-y-3"
+                 x-data="{ openWhy: true }">
+                <button type="button"
+                        @click="openWhy = !openWhy"
+                        class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs">💡</span>
+                        <h3 class="text-sm font-extrabold text-slate-900">Why this scenario?</h3>
+                    </div>
+                    <span class="text-xs text-slate-400 transition-transform" :class="openWhy ? 'rotate-180' : ''">⌄</span>
+                </button>
+                <div x-show="openWhy" class="space-y-3 pt-1">
+                    <p class="text-xs text-slate-600 leading-relaxed" x-text="activeScenario.why"></p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="dp-tag-rose px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-[11px] font-bold"
+                              x-text="activeScenario.tags[0]"></span>
+                        <span class="dp-tag-indigo px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold"
+                              x-text="activeScenario.tags[1]"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. KEY PHRASES YOU'LL USE -->
+            <div class="dp-card rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs">💬</span>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Key Phrases You'll Use</h3>
+                    </div>
+                    <span class="text-xs font-semibold text-slate-400"
+                          x-text="activeScenario.phrases.length + ' expressions'"></span>
+                </div>
+
+                <div class="space-y-3">
+                    <template x-for="(phrase, pIdx) in activeScenario.phrases" :key="pIdx">
+                        <div class="dp-subcard rounded-2xl bg-slate-50/90 border border-slate-200/70 p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                            <div class="min-w-0 space-y-0.5">
+                                <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug"
+                                   x-text="'&quot;' + phrase.en + '&quot;'"></p>
+                                <p class="text-[11px] sm:text-xs text-slate-500 leading-snug"
+                                   x-text="phrase.id + ' · ' + phrase.note"></p>
+                            </div>
+                            <button type="button"
+                                    @click="speakPhrase(phrase.en)"
+                                    class="w-9 h-9 rounded-full bg-indigo-100 hover:bg-indigo-600 text-indigo-600 hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+                                    title="Listen pronunciation">
+                                🔊
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- KOLOM KANAN (5 cols di Desktop): Why Scenario, 3-Step Flow, More    -->
+        <!-- =================================================================== -->
+        <div class="lg:col-span-5 space-y-5">
+
+            <!-- 1. WHY THIS SCENARIO? (Desktop Card) -->
+            <div class="hidden lg:block dp-card rounded-3xl bg-white border border-slate-200/80 p-6 shadow-sm space-y-3.5">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs">💡</span>
+                    <h3 class="text-base font-extrabold text-slate-900">Why this scenario?</h3>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed"
+                   x-text="activeScenario.why"></p>
+                <div class="flex flex-wrap gap-2 pt-0.5">
+                    <span class="dp-tag-rose px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold"
+                          x-text="activeScenario.tags[0]"></span>
+                    <span class="dp-tag-indigo px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold"
+                          x-text="activeScenario.tags[1]"></span>
+                </div>
+            </div>
+
+            <!-- 2. TODAY'S 3-STEP FLOW -->
+            <div class="dp-card rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-3.5">
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Today's 3-Step Flow</h3>
+
+                <div class="space-y-2.5">
+                    <template x-for="(step, sIdx) in activeScenario.steps" :key="sIdx">
+                        <button type="button"
+                                @click="currentStep = sIdx + 1"
+                                :class="(sIdx + 1) === currentStep
+                                    ? 'dp-step-active bg-indigo-50/90 border-indigo-200'
+                                    : 'dp-subcard bg-slate-50/80 border-slate-200/70 hover:border-slate-300'"
+                                class="w-full rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3 text-left transition cursor-pointer">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span :class="(sIdx + 1) === currentStep
+                                        ? 'bg-[#4F46E5] text-white'
+                                        : 'bg-slate-200 text-slate-600'"
+                                      class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0"
+                                      x-text="sIdx + 1"></span>
+                                <span :class="(sIdx + 1) === currentStep ? 'text-slate-900 font-extrabold' : 'text-slate-600 font-semibold'"
+                                      class="text-xs sm:text-sm truncate"
+                                      x-text="step.title"></span>
+                            </div>
+                            <span :class="(sIdx + 1) === currentStep ? 'text-indigo-600 font-extrabold' : 'text-slate-400 font-semibold'"
+                                  class="text-xs shrink-0"
+                                  x-text="step.duration"></span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- 3. MORE DAILY SCENARIOS -->
+            <div class="dp-card rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900">More Daily Scenarios</h3>
+                    <button type="button"
+                            @click="showAllScenarios = !showAllScenarios"
+                            class="text-xs font-extrabold text-indigo-600 hover:text-indigo-500 cursor-pointer">
+                        <span x-text="showAllScenarios ? 'Show less' : 'Browse all (' + scenarios.length + ')'"></span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <template x-for="sc in otherScenarios()" :key="sc.id">
+                        <button type="button"
+                                @click="selectScenario(sc)"
+                                class="dp-subcard rounded-2xl bg-slate-50/90 hover:bg-slate-100 border border-slate-200/80 p-3.5 text-left space-y-2 transition cursor-pointer">
+                            <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-base"
+                                 x-text="sc.icon"></div>
+                            <div>
+                                <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug"
+                                   x-text="sc.title"></p>
+                                <p class="text-[11px] text-slate-500 mt-0.5"
+                                   x-text="sc.duration + ' · ' + sc.level"></p>
+                            </div>
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+function dailyPracticePage() {
+        const scenarios = [
+        {
+            id: 'cafe',
+            icon: '☕',
+            title: 'At the Café',
+            subtitle: 'Daily Conversation · Ordering & Past Tense',
+            level: 'Beginner',
+            duration: '10 min',
+            focusBadge: 'Speaking & Grammar',
+            why: 'You often make mistakes with past tense — this scenario gives you natural practice ordering drinks and talking about yesterday.',
+            tags: ['Past tense focus', 'Polite requests'],
+            phrases: [
+                { en: 'I ordered an iced latte yesterday.', id: 'Saya memesan es latte kemarin', note: 'Past tense' },
+                { en: 'Could I get that to go, please?', id: 'Boleh dibungkus untuk dibawa pulang?', note: 'Polite request' }
+            ],
+            steps: [
+                { title: 'Warm-up phrases', duration: '2 min' },
+                { title: 'Café barista roleplay', duration: '5 min' },
+                { title: 'Instant grammar recap', duration: '3 min' }
+            ]
+        },
+        {
+            id: 'lunch',
+            icon: '🍜',
+            title: 'Ordering Lunch',
+            subtitle: 'Daily Conversation · Preferences & Quantities',
+            level: 'Beginner',
+            duration: '8 min',
+            focusBadge: 'Speaking & Vocab',
+            why: 'Practice asking about menu ingredients, portion sizes, and polite food requests during a busy lunch break.',
+            tags: ['Countable nouns', 'Polite dining'],
+            phrases: [
+                { en: 'Could you recommend something light for lunch?', id: 'Bisakah Anda merekomendasikan menu ringan?', note: 'Polite inquiry' },
+                { en: 'I had the grilled chicken salad last time.', id: 'Saya memesan salad ayam panggang terakhir kali', note: 'Past tense' }
+            ],
+            steps: [
+                { title: 'Food & menu vocabulary', duration: '2 min' },
+                { title: 'Restaurant order roleplay', duration: '4 min' },
+                { title: 'Quick phrasing feedback', duration: '2 min' }
+            ]
+        },
+        {
+            id: 'directions',
+            icon: '🗺️',
+            title: 'Asking Directions',
+            subtitle: 'Travel & City · Prepositions & Landmarks',
+            level: 'A2',
+            duration: '10 min',
+            focusBadge: 'Listening & Speaking',
+            why: 'Strengthen prepositions of place and clear follow-up questions when navigating a new city or campus.',
+            tags: ['Prepositions', 'Clarifying questions'],
+            phrases: [
+                { en: 'Excuse me, how do I get to the nearest station?', id: 'Permisi, bagaimana cara menuju stasiun terdekat?', note: 'Navigation' },
+                { en: 'Walk straight past the library and turn left.', id: 'Jalan lurus melewati perpustakaan lalu belok kiri', note: 'Directions' }
+            ],
+            steps: [
+                { title: 'Landmark & direction cues', duration: '2 min' },
+                { title: 'Street map roleplay', duration: '5 min' },
+                { title: 'Preposition accuracy check', duration: '3 min' }
+            ]
+        },
+        {
+            id: 'job-interview',
+            icon: '💼',
+            title: 'Job Interview: Tell Me About Yourself',
+            subtitle: 'Career & Work · Present Perfect & Achievements',
+            level: 'B2',
+            duration: '12 min',
+            focusBadge: 'Professional Fluency',
+            why: 'Master structured self-introductions using present perfect to highlight projects, internships, and technical strengths.',
+            tags: ['Present perfect', 'Action verbs'],
+            phrases: [
+                { en: 'Over the past two years, I have built scalable backend services.', id: 'Selama dua tahun terakhir, saya membangun layanan backend', note: 'Present perfect' },
+                { en: 'What drew me to this role is your focus on practical AI.', id: 'Yang menarik saya pada posisi ini adalah fokus AI praktis', note: 'Cleft emphasis' }
+            ],
+            steps: [
+                { title: 'Key career descriptors', duration: '3 min' },
+                { title: 'Mock HR & tech interview', duration: '6 min' },
+                { title: 'Impact phrasing polish', duration: '3 min' }
+            ]
+        },
+        {
+            id: 'doctor-visit',
+            icon: '🩺',
+            title: 'Doctor Visit & Symptoms',
+            subtitle: 'Health & Wellness · Duration & Descriptions',
+            level: 'B1',
+            duration: '10 min',
+            focusBadge: 'Speaking & Precision',
+            why: 'Learn how to describe symptoms accurately and explain how long you have been feeling unwell using since and for.',
+            tags: ['Since vs For', 'Health vocabulary'],
+            phrases: [
+                { en: 'I have had a persistent sore throat since Monday.', id: 'Saya mengalami sakit tenggorokan sejak Senin', note: 'Duration' },
+                { en: 'Should I take this medication before or after meals?', id: 'Apakah obat ini diminum sebelum atau sesudah makan?', note: 'Modal question' }
+            ],
+            steps: [
+                { title: 'Symptom vocabulary drill', duration: '2 min' },
+                { title: 'Clinic consultation roleplay', duration: '5 min' },
+                { title: 'Duration grammar check', duration: '3 min' }
+            ]
+        },
+        {
+            id: 'hotel-checkin',
+            icon: '🏨',
+            title: 'Hotel Check-in & Requests',
+            subtitle: 'Travel & Hospitality · Polite Modals',
+            level: 'A2',
+            duration: '8 min',
+            focusBadge: 'Travel Communication',
+            why: 'Practice confirming reservations, asking about breakfast hours, and politely requesting a quiet room.',
+            tags: ['Polite modals', 'Travel essentials'],
+            phrases: [
+                { en: 'I have a reservation under the name Rafie for two nights.', id: 'Saya punya reservasi atas nama Rafie untuk dua malam', note: 'Check-in' },
+                { en: 'Would it be possible to get a room on a higher floor?', id: 'Apakah memungkinkan mendapat kamar di lantai atas?', note: 'Polite request' }
+            ],
+            steps: [
+                { title: 'Front-desk expressions', duration: '2 min' },
+                { title: 'Hotel reception roleplay', duration: '4 min' },
+                { title: 'Politeness tone review', duration: '2 min' }
+            ]
+        },
+        {
+            id: 'business-meeting',
+            icon: '📊',
+            title: 'Business Meeting: Project Update',
+            subtitle: 'Workplace · Status, Blockers & Deadlines',
+            level: 'B2',
+            duration: '12 min',
+            focusBadge: 'Workplace English',
+            why: 'Communicate sprint progress, propose realistic timelines, and align with teammates clearly during status meetings.',
+            tags: ['Future forms', 'Diplomatic tone'],
+            phrases: [
+                { en: 'We are currently on track to deploy the prototype by Friday.', id: 'Saat ini kami sesuai jadwal untuk merilis prototipe Jumat ini', note: 'Status update' },
+                { en: 'One minor bottleneck we encountered was API rate limiting.', id: 'Satu kendala kecil yang kami temui adalah batas rate API', note: 'Problem framing' }
+            ],
+            steps: [
+                { title: 'Meeting transition phrases', duration: '3 min' },
+                { title: 'Team sync simulation', duration: '6 min' },
+                { title: 'Conciseness & clarity check', duration: '3 min' }
+            ]
+        },
+        {
+            id: 'airport-immigration',
+            icon: '🛂',
+            title: 'Airport Immigration & Customs',
+            subtitle: 'International Travel · Purpose & Itinerary',
+            level: 'B1',
+            duration: '10 min',
+            focusBadge: 'Clear Responses',
+            why: 'Answer border control questions confidently regarding your visit purpose, accommodation, and return flight.',
+            tags: ['Going to vs Will', 'Concise answers'],
+            phrases: [
+                { en: 'I am visiting for an academic conference and will stay for five days.', id: 'Saya berkunjung untuk konferensi akademik selama lima hari', note: 'Purpose & duration' },
+                { en: 'Here is my return ticket and hotel confirmation.', id: 'Ini tiket pulang dan konfirmasi hotel saya', note: 'Documents' }
+            ],
+            steps: [
+                { title: 'Immigration Q&A prep', duration: '2 min' },
+                { title: 'Passport control roleplay', duration: '5 min' },
+                { title: 'Accuracy recap', duration: '3 min' }
+            ]
+        },
+        {
+            id: 'shopping-returns',
+            icon: '🛍️',
+            title: 'Shopping & Returning an Item',
+            subtitle: 'Everyday Errands · Comparatives & Receipts',
+            level: 'A2',
+            duration: '8 min',
+            focusBadge: 'Practical Conversation',
+            why: 'Practice asking for different sizes, comparing prices, and politely requesting an exchange or refund.',
+            tags: ['Comparatives', 'Customer service'],
+            phrases: [
+                { en: 'Do you happen to have this jacket in a medium size?', id: 'Apakah jaket ini tersedia dalam ukuran medium?', note: 'Polite question' },
+                { en: 'I bought this yesterday, and I would like to exchange it.', id: 'Saya membeli ini kemarin dan ingin menukarnya', note: 'Past + request' }
+            ],
+            steps: [
+                { title: 'Store & sizing vocabulary', duration: '2 min' },
+                { title: 'Retail counter roleplay', duration: '4 min' },
+                { title: 'Key phrase review', duration: '2 min' }
+            ]
+        },
+        {
+            id: 'university-seminar',
+            icon: '🎓',
+            title: 'University Seminar Discussion',
+            subtitle: 'Academic English · Agreeing & Counter-arguing',
+            level: 'C1',
+            duration: '15 min',
+            focusBadge: 'Academic Speaking',
+            why: 'Build academic discussion skills for research seminars, thesis defenses, and international conferences.',
+            tags: ['Hedging language', 'Academic register'],
+            phrases: [
+                { en: 'While that approach reduces latency, it may increase memory overhead.', id: 'Meskipun pendekatan itu mengurangi latensi, konsumsi memori bisa naik', note: 'Concession clause' },
+                { en: 'Could you elaborate on how the baseline dataset was validated?', id: 'Bisakah Anda menjelaskan lebih lanjut validasi dataset dasarnya?', note: 'Academic inquiry' }
+            ],
+            steps: [
+                { title: 'Academic hedging expressions', duration: '3 min' },
+                { title: 'Q&A defense simulation', duration: '8 min' },
+                { title: 'Register & lexical feedback', duration: '4 min' }
+            ]
+        },
+        {
+            id: 'renting-apartment',
+            icon: '🏢',
+            title: 'Renting an Apartment',
+            subtitle: 'Housing · Conditionals & Utility Terms',
+            level: 'B1',
+            duration: '10 min',
+            focusBadge: 'Negotiation & Detail',
+            why: 'Ask landlords about monthly utilities, security deposits, and maintenance policies before signing a lease.',
+            tags: ['First conditional', 'Housing terms'],
+            phrases: [
+                { en: 'Are electricity and high-speed internet included in the monthly rent?', id: 'Apakah listrik dan internet sudah termasuk sewa bulanan?', note: 'Passive inquiry' },
+                { en: 'If I sign a one-year lease, is the deposit refundable?', id: 'Jika saya tanda tangan kontrak setahun, apakah deposit kembali?', note: 'Conditional' }
+            ],
+            steps: [
+                { title: 'Lease & utility vocabulary', duration: '2 min' },
+                { title: 'Property viewing roleplay', duration: '5 min' },
+                { title: 'Conditional check', duration: '3 min' }
+            ]
+        },
+        {
+            id: 'tech-networking',
+            icon: '🤝',
+            title: 'Tech Conference Networking',
+            subtitle: 'Social & Professional · Small Talk & Follow-ups',
+            level: 'B2',
+            duration: '10 min',
+            focusBadge: 'Natural Flow',
+            why: 'Start natural conversations with engineers and researchers, discuss side projects, and exchange contacts smoothly.',
+            tags: ['Follow-up questions', 'Natural idioms'],
+            phrases: [
+                { en: 'What kind of engineering problems is your team tackling right now?', id: 'Masalah engineering apa yang sedang tim Anda kerjakan saat ini?', note: 'Open question' },
+                { en: 'I would love to connect on LinkedIn and share notes on that.', id: 'Saya senang bisa terhubung di LinkedIn dan berbagi catatan', note: 'Closing' }
+            ],
+            steps: [
+                { title: 'Icebreakers & transitions', duration: '2 min' },
+                { title: 'Conference hallway chat', duration: '5 min' },
+                { title: 'Fluency & tone recap', duration: '3 min' }
+            ]
+        },
+        {
+            id: 'lost-baggage',
+            icon: '🧳',
+            title: 'Reporting Lost Baggage',
+            subtitle: 'Travel Emergency · Past Continuous & Details',
+            level: 'B1',
+            duration: '10 min',
+            focusBadge: 'Descriptive Precision',
+            why: 'Describe luggage size, color, tags, and flight connections clearly at the airline baggage claim desk.',
+            tags: ['Adjective order', 'Past simple/continuous'],
+            phrases: [
+                { en: 'My suitcase did not arrive on the baggage carousel from Jakarta.', id: 'Koper saya tidak muncul di ban berjalan bagasi dari Jakarta', note: 'Incident report' },
+                { en: 'It is a medium dark-blue hard-shell bag with a red ribbon.', id: 'Tasnya koper keras biru tua ukuran sedang dengan pita merah', note: 'Adjective order' }
+            ],
+            steps: [
+                { title: 'Luggage descriptors', duration: '2 min' },
+                { title: 'Airline counter roleplay', duration: '5 min' },
+                { title: 'Description clarity check', duration: '3 min' }
+            ]
+        },
+        {
+            id: 'bank-inquiry',
+            icon: '🏦',
+            title: 'Bank & International Transfer',
+            subtitle: 'Finance & Services · Formal Inquiries',
+            level: 'B1',
+            duration: '10 min',
+            focusBadge: 'Formal English',
+            why: 'Handle banking questions regarding exchange rates, transfer fees, and account verification documents.',
+            tags: ['Indirect questions', 'Financial terms'],
+            phrases: [
+                { en: 'Could you tell me what the transfer fee is for an international wire?', id: 'Bisakah Anda beri tahu biaya transfer untuk kirim dana internasional?', note: 'Indirect question' },
+                { en: 'How many business days does the clearance usually take?', id: 'Biasanya butuh berapa hari kerja sampai dana masuk?', note: 'Time inquiry' }
+            ],
+            steps: [
+                { title: 'Banking terms warm-up', duration: '2 min' },
+                { title: 'Teller consultation', duration: '5 min' },
+                { title: 'Indirect question review', duration: '3 min' }
+            ]
+        },
+        {
+            id: 'billing-dispute',
+            icon: '🧾',
+            title: 'Resolving a Billing Mistake',
+            subtitle: 'Problem Solving · Polite Assertiveness',
+            level: 'B2',
+            duration: '10 min',
+            focusBadge: 'Negotiation',
+            why: 'Explain an overcharge calmly and persuasively while referencing invoice dates and subscription plans.',
+            tags: ['Reported speech', 'Polite contrast'],
+            phrases: [
+                { en: 'It appears I was billed twice for the same monthly subscription.', id: 'Sepertinya saya ditagih dua kali untuk langganan bulanan yang sama', note: 'Passive framing' },
+                { en: 'According to my receipt, the promotional rate should still apply.', id: 'Berdasarkan bukti bayar saya, tarif promo seharusnya masih berlaku', note: 'Reference phrase' }
+            ],
+            steps: [
+                { title: 'Diplomatic phrasing drill', duration: '2 min' },
+                { title: 'Customer support call', duration: '5 min' },
+                { title: 'Persuasion & grammar check', duration: '3 min' }
+            ]
+        },
+        {
+            id: 'ielts-part2-trip',
+            icon: '✈️',
+            title: 'IELTS Part 2: A Memorable Journey',
+            subtitle: 'Exam Speaking · Storytelling & Vivid Lexis',
+            level: 'B2',
+            duration: '12 min',
+            focusBadge: 'IELTS Band 7+ Prep',
+            why: 'Practice sustaining a 2-minute monologue with narrative tenses and high-band descriptive vocabulary.',
+            tags: ['Narrative tenses', 'Band 7+ lexis'],
+            phrases: [
+                { en: 'What made the trip truly unforgettable was the hospitality of the locals.', id: 'Yang membuat perjalanan itu tak terlupakan adalah keramahan warga lokal', note: 'Band 7+ structure' },
+                { en: 'Looking back, it broadened my perspective on sustainable tourism.', id: 'Jika diingat kembali, hal itu memperluas wawasan saya', note: 'Reflective closing' }
+            ],
+            steps: [
+                { title: 'High-band travel vocabulary', duration: '3 min' },
+                { title: '2-minute cue card practice', duration: '6 min' },
+                { title: 'Band score & lexical feedback', duration: '3 min' }
+            ]
+        }
+    ];
+
+    return {
+        streakDays: 12,
+        currentStep: 1,
+        scenarios: scenarios,
+        activeScenario: scenarios[0],
+
+        async init() {
+            try {
+                const res = await fetch('/api/daily/today', { credentials: 'same-origin' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (typeof data.streak_days === 'number' && data.streak_days > 0) {
+                        this.streakDays = data.streak_days;
+                    }
+                }
+            } catch (_) {}
+        },
+
+        currentStepLabel() {
+            const st = this.activeScenario.steps[this.currentStep - 1];
+            if (!st) return 'Warm-up';
+            return this.currentStep === 1 ? 'Warm-up' : st.title;
+        },
+
+        showAllScenarios: false,
+        otherScenarios() {
+            const list = this.scenarios.filter((s) => s.id !== this.activeScenario.id);
+            return this.showAllScenarios ? list : list.slice(0, 4);
+        },
+
+        selectScenario(sc) {
+            this.activeScenario = sc;
+            this.currentStep = 1;
+        },
+
+        cycleScenario() {
+            const idx = this.scenarios.findIndex((s) => s.id === this.activeScenario.id);
+            const next = this.scenarios[(idx + 1) % this.scenarios.length];
+            this.selectScenario(next);
+        },
+
+        speakPhrase(text) {
+            if (!text || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US';
+            u.rate = 0.95;
+            window.speechSynthesis.speak(u);
+        }
+    };
+}
+</script>
+{{end}}

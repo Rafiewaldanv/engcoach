@@ -1,0 +1,9 @@
+-- +goose Up
+-- +goose StatementBegin
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS age INT NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS education_level TEXT NOT NULL DEFAULT 'Kuliah',
+    ADD COLUMN IF NOT EXISTS school_name TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS avatar_url TEXT NOT NULL DEFAULT '';
+-- +goose StatementEnd

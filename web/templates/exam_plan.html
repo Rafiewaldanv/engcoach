@@ -1,0 +1,121 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="max-w-3xl mx-auto space-y-6 pb-20"
+     x-data="studyPlanChecklist({{.Plan.ID}})"
+     x-init="init()">
+
+    <!-- HEADER -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+            <a href="/exam"
+               class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 shadow-2xs">
+                ←
+            </a>
+            <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#785819]">
+                    Target {{printf "%.1f" .Plan.TargetBand}} · {{.Plan.WeeksCount}} Weeks
+                </span>
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">{{.Plan.Title}}</h2>
+            </div>
+        </div>
+
+        <a href="/exam/placement"
+           class="px-4 py-2 rounded-full bg-white border border-slate-200 hover:border-amber-300 text-xs font-extrabold text-slate-800 self-start sm:self-auto shadow-2xs">
+            ↻ Retake Placement
+        </a>
+    </div>
+
+    <!-- STRATEGY SUMMARY BANNER -->
+    <div class="rounded-3xl bg-gradient-to-r from-[#F59E0B] via-[#F97316] to-[#F43F5E] p-5 text-slate-950 shadow-sm space-y-1">
+        <span class="px-2.5 py-0.5 rounded-full bg-white/90 text-slate-900 text-[10px] font-extrabold uppercase">
+            AI Coach Strategy
+        </span>
+        <p class="text-xs sm:text-sm font-bold leading-relaxed pt-1">{{.Plan.FocusSummary}}</p>
+    </div>
+
+    <!-- TIMELINE WEEKS DENGAN CHECKLIST -->
+    <div class="space-y-6">
+        {{range .Plan.Weeks}}
+        {{$weekNum := .Week}}
+        <div class="relative pl-6 sm:pl-8 border-l-2 border-amber-300 space-y-3">
+            <!-- Timeline Node Dot -->
+            <span class="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-[#F59E0B] ring-4 ring-[#FEF3C7]"></span>
+
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#785819]">Week {{.Week}}</span>
+                    <h3 class="text-base font-extrabold text-slate-900">{{.Theme}}</h3>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                {{range .Days}}
+                {{$dayNum := .Day}}
+                {{$taskKey := printf "w%d_d%d" $weekNum $dayNum}}
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5 transition"
+                     :class="checked['{{$taskKey}}'] ? 'opacity-75 bg-slate-50/70' : ''">
+                    <div class="flex items-start justify-between gap-3">
+                        <label class="flex items-start gap-3 cursor-pointer select-none">
+                            <input type="checkbox"
+                                   :checked="!!checked['{{$taskKey}}']"
+                                   @change="toggle('{{$taskKey}}')"
+                                   class="mt-1 w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-[11px] font-extrabold text-slate-400">Day {{.Day}}</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#785819] text-[10px] font-extrabold uppercase">
+                                        {{.Skill}}
+                                    </span>
+                                    <span class="text-[11px] font-semibold text-slate-400">⏱ {{.DurationMin}}m</span>
+                                </div>
+                                <p class="text-sm font-extrabold text-slate-900 mt-0.5"
+                                   :class="checked['{{$taskKey}}'] ? 'line-through text-slate-400' : ''">
+                                    {{.Title}}
+                                </p>
+                            </div>
+                        </label>
+
+                        {{if .ActionURL}}
+                        <a href="{{.ActionURL}}"
+                           class="px-3 py-1.5 rounded-full bg-[#0B132B] hover:bg-slate-800 text-white text-[11px] font-extrabold shrink-0 transition">
+                            Practice →
+                        </a>
+                        {{end}}
+                    </div>
+
+                    <ul class="pl-7 space-y-1 text-xs text-slate-600">
+                        {{range .Tasks}}
+                        <li class="flex items-start gap-2">
+                            <span class="text-amber-500 font-bold">•</span>
+                            <span>{{.}}</span>
+                        </li>
+                        {{end}}
+                    </ul>
+                </div>
+                {{end}}
+            </div>
+        </div>
+        {{end}}
+    </div>
+</div>
+
+<script>
+function studyPlanChecklist(planId) {
+    return {
+        planId: planId,
+        checked: {},
+        init() {
+            try {
+                const raw = localStorage.getItem('engcoach_plan_checks_' + this.planId);
+                if (raw) this.checked = JSON.parse(raw);
+            } catch (_) {}
+        },
+        toggle(key) {
+            this.checked[key] = !this.checked[key];
+            localStorage.setItem('engcoach_plan_checks_' + this.planId, JSON.stringify(this.checked));
+        }
+    };
+}
+</script>
+{{end}}

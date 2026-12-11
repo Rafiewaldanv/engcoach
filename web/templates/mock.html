@@ -1,0 +1,134 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="max-w-4xl mx-auto pb-24 lg:pb-10 space-y-5"
+     x-data="{
+        loading: true,
+        secondsLeft: 1800,
+        items: [],
+        answers: {},
+        async init() {
+            setInterval(() => { if (this.secondsLeft > 0) this.secondsLeft--; }, 1000);
+            try {
+                const res = await fetch('/api/exam/questions?skill=all', { credentials: 'same-origin' });
+                if (res.ok) {
+                    const data = await res.json();
+                    const pkgs = data.packages || data.items || [];
+                    const combined = [];
+                    pkgs.forEach(p => {
+                        (p.questions || []).slice(0, 1).forEach(q => {
+                            combined.push({
+                                section: (p.skill || 'exam').toUpperCase() + ' · ' + p.title,
+                                context: p.passage_text,
+                                question: q.question,
+                                options: q.options,
+                                correct_index: q.correct_index,
+                                explanation: q.explanation
+                            });
+                        });
+                    });
+                    this.items = combined;
+                }
+            } catch (e) {
+                console.error('Failed to load mock test items:', e);
+            } finally {
+                this.loading = false;
+            }
+        },
+        chooseOption(qIdx, oIdx) {
+            if (this.answers[qIdx] !== undefined) return;
+            this.answers = { ...this.answers, [qIdx]: oIdx };
+        },
+        isAnswered(qIdx) {
+            return this.answers[qIdx] !== undefined;
+        },
+        score() {
+            let c = 0;
+            this.items.forEach((it, idx) => { if (this.answers[idx] === it.correct_index) c++; });
+            return c;
+        },
+        allDone() {
+            return this.items.length > 0 && Object.keys(this.answers).length >= this.items.length;
+        },
+        bandScore() {
+            const ratio = this.score() / (this.items.length || 1);
+            if (ratio >= 0.9) return '8.0';
+            if (ratio >= 0.75) return '7.0';
+            if (ratio >= 0.5) return '6.5';
+            return '5.5';
+        },
+        formatClock() {
+            const m = String(Math.floor(this.secondsLeft / 60)).padStart(2, '0');
+            const s = String(this.secondsLeft % 60).padStart(2, '0');
+            return m + ':' + s;
+        }
+     }"
+     x-init="init()">
+
+    <div class="flex items-center justify-between gap-3">
+        <a href="/exam" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700 hover:text-indigo-600">
+            ← Exam Prep
+        </a>
+        <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-bold">Database Mock Simulation</span>
+            <span class="px-3 py-1 rounded-full bg-slate-900 text-amber-400 text-xs font-extrabold tabular-nums" x-text="'⏱ ' + formatClock()"></span>
+        </div>
+    </div>
+
+    <div x-show="loading" class="rounded-3xl bg-white border border-slate-200/80 p-8 text-center text-sm font-semibold text-slate-500">
+        Assembling mock test from question bank...
+    </div>
+
+    <div x-show="!loading" class="rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-7 shadow-sm space-y-6">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">IELTS & TOEFL Combined Mini Mock Test</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Questions pulled directly from your Reading & Listening database bank.</p>
+        </div>
+
+        <div class="space-y-6">
+            <template x-for="(item, qIdx) in items" :key="qIdx">
+                <div class="space-y-2.5 pb-5 border-b border-slate-100 last:border-none">
+                    <span class="inline-block px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold uppercase"
+                          x-text="item.section"></span>
+                    <p class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 text-xs text-slate-600 leading-relaxed"
+                       x-text="item.context"></p>
+                    <p class="text-xs sm:text-sm font-extrabold text-slate-900" x-text="item.question"></p>
+                    <div class="space-y-1.5">
+                        <template x-for="(opt, oIdx) in item.options" :key="oIdx">
+                            <button type="button"
+                                    @click="chooseOption(qIdx, oIdx)"
+                                    :class="isAnswered(qIdx)
+                                        ? (oIdx === item.correct_index
+                                            ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                                            : (answers[qIdx] === oIdx
+                                                ? 'border-rose-500 bg-rose-50 text-rose-900'
+                                                : 'border-slate-200 bg-slate-50/50 text-slate-400'))
+                                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-indigo-400'"
+                                    class="w-full text-left px-4 py-2.5 rounded-xl border text-xs font-semibold transition flex items-center justify-between gap-2 cursor-pointer">
+                                <span x-text="opt"></span>
+                                <span x-show="isAnswered(qIdx) && oIdx === item.correct_index"
+                                      class="text-[11px] font-extrabold text-emerald-600 shrink-0">✓ Correct</span>
+                                <span x-show="isAnswered(qIdx) && answers[qIdx] === oIdx && oIdx !== item.correct_index"
+                                      class="text-[11px] font-extrabold text-rose-600 shrink-0">✕ Incorrect</span>
+                            </button>
+                        </template>
+                    </div>
+                    <div x-show="isAnswered(qIdx)"
+                         class="rounded-xl bg-indigo-50/70 border border-indigo-200/70 p-3 text-[11px] sm:text-xs text-slate-700">
+                        <span class="font-extrabold text-indigo-700">Explanation: </span>
+                        <span x-text="item.explanation"></span>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <div x-show="allDone()" class="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <p class="text-xs font-bold text-emerald-800" x-text="'Mock Result: ' + score() + ' / ' + items.length + ' Correct'"></p>
+                <p class="text-lg font-extrabold text-emerald-950" x-text="'Overall Estimated Band: ' + bandScore()"></p>
+            </div>
+            <a href="/exam" class="px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">Back to Exam Prep</a>
+        </div>
+    </div>
+</div>
+{{end}}

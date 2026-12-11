@@ -1,0 +1,7 @@
+-- +goose Down
+DROP TABLE IF EXISTS study_plans;
+DROP TABLE IF EXISTS mock_tests;
+DROP TABLE IF EXISTS placements;
+DROP TABLE IF EXISTS attempts;
+DROP TABLE IF EXISTS questions;
+DROP TABLE IF EXISTS exams;

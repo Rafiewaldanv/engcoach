@@ -1,0 +1,452 @@
+/* ============================================================================
+   EngCoach Dark Mode — Exact Stitch Reference Theme (Desktop & Mobile)
+   ============================================================================ */
+
+html.dark {
+    color-scheme: dark;
+    background-color: #0A0E17 !important;
+}
+
+body {
+    overflow-x: hidden;
+}
+
+/* 1. Canvas Utama (#0A0E17) */
+html.dark body,
+html.dark main,
+html.dark .min-h-screen,
+html.dark [data-dm="canvas"],
+html.dark .bg-gray-50,
+html.dark .bg-slate-50,
+html.dark .bg-zinc-50,
+html.dark .bg-neutral-50,
+html.dark .bg-stone-50 {
+    background-color: #0A0E17 !important;
+    color: #F1F5F9 !important;
+}
+
+/* 2. Sidebar Desktop, Top Header & Bottom Navigation Mobile (#101622) */
+html.dark aside,
+html.dark nav,
+html.dark header,
+html.dark .sticky.top-0,
+html.dark .fixed.bottom-0 {
+    background-color: #101622 !important;
+    border-color: #1C2536 !important;
+}
+
+/* 3. Navigation Active & Inactive State (Sidebar & Mobile Bottom Bar) */
+html.dark aside a,
+html.dark nav a {
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Link nav yang sedang AKTIF (ditandai oleh data-nav-active="true") */
+html.dark aside a[data-nav-active="true"],
+html.dark nav a[data-nav-active="true"] {
+    background-color: #4338CA !important;
+    color: #FFFFFF !important;
+    border-color: #6366F1 !important;
+}
+html.dark aside a[data-nav-active="true"] *,
+html.dark nav a[data-nav-active="true"] * {
+    color: #FFFFFF !important;
+}
+
+/* Khusus halaman Exam saat AKTIF: pill dark gold/amber sesuai referensi */
+html.dark aside a[data-nav-active="true"][href^="/exam"],
+html.dark nav a[data-nav-active="true"][href^="/exam"] {
+    background-color: #453209 !important;
+    color: #FACC15 !important;
+    border-color: #854D0E !important;
+}
+html.dark aside a[data-nav-active="true"][href^="/exam"] *,
+html.dark nav a[data-nav-active="true"][href^="/exam"] * {
+    color: #FACC15 !important;
+}
+
+/* Link nav yang TIDAK aktif */
+html.dark aside a[data-nav-active="false"],
+html.dark nav a[data-nav-active="false"] {
+    background-color: transparent !important;
+    color: #94A3B8 !important;
+}
+html.dark aside a[data-nav-active="false"]:hover,
+html.dark nav a[data-nav-active="false"]:hover {
+    background-color: #182136 !important;
+    color: #F8FAFC !important;
+}
+
+/* 4. Card Utama, Panel, Modal, IELTS Target Sidebar Card (#151D2E) */
+html.dark .bg-white,
+html.dark [data-dm="card"] {
+    background-color: #151D2E !important;
+    border-color: #212C42 !important;
+    color: #F1F5F9 !important;
+}
+
+/* 5. Elevated Sub-cards, Session Timer, Corrections, Pills (#1C2538) */
+html.dark .bg-slate-100,
+html.dark .bg-slate-200,
+html.dark .bg-gray-100,
+html.dark .bg-gray-200,
+html.dark .bg-zinc-100,
+html.dark .bg-neutral-100,
+html.dark [data-dm="elevated"] {
+    background-color: #1C2538 !important;
+    border-color: #29354F !important;
+    color: #E2E8F0 !important;
+}
+
+/* 6. Hover States */
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover,
+html.dark .hover\:bg-gray-100:hover,
+html.dark .hover\:bg-white:hover {
+    background-color: #243049 !important;
+}
+
+/* 7. Tipografi */
+html.dark h1,
+html.dark h2,
+html.dark h3,
+html.dark h4,
+html.dark .text-slate-950,
+html.dark .text-slate-900,
+html.dark .text-gray-900 {
+    color: #F8FAFC !important;
+}
+
+html.dark .text-slate-800,
+html.dark .text-slate-700,
+html.dark .text-gray-800,
+html.dark .text-gray-700 {
+    color: #E2E8F0 !important;
+}
+
+html.dark .text-slate-600,
+html.dark .text-gray-600 {
+    color: #CBD5E1 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400,
+html.dark .text-gray-500,
+html.dark .text-gray-400 {
+    color: #94A3B8 !important;
+}
+
+/* 8. Border & Divider */
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark .border-gray-100,
+html.dark .border-gray-200,
+html.dark [class*="divide-slate-"] > :not([hidden]) ~ :not([hidden]),
+html.dark [class*="divide-gray-"] > :not([hidden]) ~ :not([hidden]) {
+    border-color: #212C42 !important;
+}
+
+/* 9. Form Inputs, Textarea & Select (#131B2C) */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark textarea,
+html.dark select {
+    background-color: #131B2C !important;
+    color: #F8FAFC !important;
+    border-color: #273554 !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+    color: #64748B !important;
+}
+
+/* 10. Semantic Tints (Detected via Class & Computed Color data-dm) */
+/* Indigo / Lavender Tint */
+html.dark [data-dm="indigo"],
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-100,
+html.dark .bg-blue-50 {
+    background-color: rgba(79, 70, 229, 0.22) !important;
+    border-color: rgba(129, 140, 248, 0.35) !important;
+    color: #C7D2FE !important;
+}
+html.dark .text-indigo-700,
+html.dark .text-indigo-600,
+html.dark .text-blue-700,
+html.dark .text-blue-600 {
+    color: #A5B4FC !important;
+}
+
+/* Amber / Gold Pill (IELTS Target, Exam Badges, POS) */
+html.dark [data-dm="amber"],
+html.dark .bg-amber-50,
+html.dark .bg-amber-100,
+html.dark .bg-yellow-50,
+html.dark .bg-yellow-100 {
+    background-color: #3A2A0A !important;
+    border-color: rgba(250, 204, 21, 0.35) !important;
+    color: #FACC15 !important;
+}
+html.dark .text-amber-900,
+html.dark .text-amber-800,
+html.dark .text-amber-700 {
+    color: #FACC15 !important;
+}
+
+/* Emerald / Forest Green (12-day Streak Banner, Speaking Prompt, Added Vocab) */
+html.dark [data-dm="emerald"],
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-100,
+html.dark .bg-green-50,
+html.dark .bg-green-100 {
+    background-color: #064E3B !important;
+    border-color: #10B981 !important;
+    color: #ECFDF5 !important;
+}
+html.dark [data-dm="emerald"] h1,
+html.dark [data-dm="emerald"] h2,
+html.dark [data-dm="emerald"] h3,
+html.dark [data-dm="emerald"] p,
+html.dark [data-dm="emerald"] span {
+    color: #ECFDF5 !important;
+}
+html.dark .text-emerald-800,
+html.dark .text-emerald-700,
+html.dark .text-green-700 {
+    color: #6EE7B7 !important;
+}
+
+/* Burgundy / Crimson (Chat Quick Correction Card) */
+html.dark [data-dm="rose"],
+html.dark .bg-rose-50,
+html.dark .bg-rose-100,
+html.dark .bg-red-50 {
+    background-color: #3B1622 !important;
+    border-color: #7F1D3A !important;
+    color: #FDA4AF !important;
+}
+html.dark .text-rose-800,
+html.dark .text-rose-700,
+html.dark .text-rose-600 {
+    color: #FDA4AF !important;
+}
+
+/* 11. Banner Gradient Amber/Orange (Exam Prep & Exam Goal Card) */
+html.dark [class*="from-[#F59E0B]"],
+html.dark [class*="from-amber-400"],
+html.dark [class*="from-amber-500"] {
+    background-image: linear-gradient(135deg, #FBBF24 0%, #FB923C 55%, #F87171 100%) !important;
+}
+html.dark [class*="from-[#F59E0B]"] h1,
+html.dark [class*="from-[#F59E0B]"] h2,
+html.dark [class*="from-[#F59E0B]"] h3,
+html.dark [class*="from-[#F59E0B]"] p,
+html.dark [class*="from-[#F59E0B]"] span:not([class*="bg-[#0B132B]"]):not(.text-white),
+html.dark [class*="from-[#F59E0B]"] .text-slate-950,
+html.dark [class*="from-[#F59E0B]"] .text-slate-900 {
+    color: #090D16 !important;
+}
+html.dark [class*="from-[#F59E0B]"] [class*="bg-[#0B132B]"] {
+    background-color: #0B132B !important;
+    color: #FFFFFF !important;
+}
+html.dark [class*="from-[#F59E0B]"] [class*="bg-white/"] {
+    background-color: rgba(255, 255, 255, 0.92) !important;
+    color: #090D16 !important;
+}
+
+/* 12. Hero Card Royal Indigo (Daily Scenario / Dashboard Hero) */
+html.dark [class*="from-[#4F46E5]"],
+html.dark [class*="from-indigo-600"],
+html.dark .bg-\[\#4F46E5\],
+html.dark .bg-\[\#4338CA\] {
+    background-color: #4338CA !important;
+    color: #FFFFFF !important;
+}
+html.dark [class*="from-[#4F46E5]"] h1,
+html.dark [class*="from-[#4F46E5]"] h2,
+html.dark [class*="from-[#4F46E5]"] h3,
+html.dark [class*="from-[#4F46E5]"] p,
+html.dark [class*="from-[#4F46E5]"] span {
+    color: #FFFFFF !important;
+}
+
+/* 13. Dictionary Stitch Dark Components */
+html.dark .dict-panel,
+html.dark .dict-card {
+    background-color: #151D2E !important;
+    border-color: #212C42 !important;
+    color: #F8FAFC !important;
+}
+html.dark .dict-subcard {
+    background-color: #1C2538 !important;
+    border-color: #29354F !important;
+}
+html.dark .dict-search-box {
+    background-color: #1C2538 !important;
+    border-color: #29354F !important;
+    color: #F8FAFC !important;
+}
+html.dark .dict-pos-badge {
+    background-color: #3A2A0A !important;
+    border: 1px solid rgba(250, 204, 21, 0.35) !important;
+    color: #FACC15 !important;
+}
+html.dark .dict-pill {
+    background-color: #1C2538 !important;
+    border-color: #29354F !important;
+    color: #CBD5E1 !important;
+}
+html.dark .dict-pill:hover {
+    background-color: #26324B !important;
+    color: #FFFFFF !important;
+}
+html.dark .dict-pill-active {
+    background-color: #4338CA !important;
+    border-color: #6366F1 !important;
+    color: #FFFFFF !important;
+}
+html.dark .dict-added-btn {
+    background-color: #064E3B !important;
+    border-color: #10B981 !important;
+    color: #ECFDF5 !important;
+}
+
+/* 14. Mobile Responsive Polish (< 768px) */
+@media (max-width: 767px) {
+    main {
+        padding-bottom: 5.5rem !important;
+    }
+    .max-w-6xl, .max-w-5xl, .max-w-4xl {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+}
+
+/* === Brand Logo & Toggle Switch Dark Mode Fix === */
+
+/* Hilangkan kotak background pada logo EngCoach di atas Dashboard */
+html.dark [data-brand-logo="true"],
+html.dark aside a[data-brand-logo="true"],
+html.dark aside > div:first-child a {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Toggle Switch: ON (knob di kanan) = Amber Gold (#F59E0B), OFF (knob di kiri) = Slate Gelap (#26334D) */
+html.dark button[role="switch"] {
+    border: 1px solid #334155 !important;
+    transition: background-color 0.2s ease, border-color 0.2s ease !important;
+}
+
+html.dark button[role="switch"]:has(> span.translate-x-5),
+html.dark button[role="switch"]:has(> span.translate-x-6),
+html.dark button[role="switch"].bg-amber-500 {
+    background-color: #F59E0B !important;
+    border-color: #FBBF24 !important;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.35) !important;
+}
+
+html.dark button[role="switch"]:not(:has(> span.translate-x-5)):not(:has(> span.translate-x-6)):not(.bg-amber-500) {
+    background-color: #26334D !important;
+    border-color: #3B4E73 !important;
+    box-shadow: none !important;
+}
+
+html.dark button[role="switch"] > span {
+    background-color: #FFFFFF !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Tombol utama di Dark Mode */
+html.dark button.bg-\[\#0B132B\],
+html.dark a.bg-\[\#0B132B\] {
+    background-color: #4338CA !important;
+    border: 1px solid #6366F1 !important;
+    color: #FFFFFF !important;
+}
+html.dark button.bg-\[\#0B132B\]:hover,
+html.dark a.bg-\[\#0B132B\]:hover {
+    background-color: #4F46E5 !important;
+}
+
+/* === Daily Practice Stitch Dark Mode === */
+html.dark .dp-card {
+    background-color: #151D2E !important;
+    border-color: #212C42 !important;
+    color: #F8FAFC !important;
+}
+
+html.dark .dp-subcard {
+    background-color: #1C2538 !important;
+    border-color: #29354F !important;
+    color: #F1F5F9 !important;
+}
+
+
+html.dark .dp-hero {
+    background: linear-gradient(135deg, #4F46E5 0%, #4338CA 60%, #3730A3 100%) !important;
+    border: 1px solid rgba(129, 140, 248, 0.35) !important;
+}
+html.dark .dp-hero-icon {
+    background-color: #131B2E !important;
+    color: #A5B4FC !important;
+}
+html.dark .dp-hero-btn {
+    background-color: #0B132B !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+html.dark .dp-hero-btn:hover {
+    background-color: #152147 !important;
+}
+
+html.dark .dp-step-active {
+    background-color: #232B52 !important;
+    border-color: #4F46E5 !important;
+}
+
+html.dark .dp-tag-rose {
+    background-color: #3B1622 !important;
+    border: 1px solid #7F1D3A !important;
+    color: #FDA4AF !important;
+}
+
+html.dark .dp-tag-indigo {
+    background-color: #232B52 !important;
+    border: 1px solid #4338CA !important;
+    color: #C7D2FE !important;
+}
+
+/* === Mobile Session Summary Bottom-Sheet Drawer === */
+@media (max-width: 1023px) {
+    #session-summary-panel[data-mobile-drawer-open="true"] {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 84vh !important;
+        overflow-y: auto !important;
+        z-index: 50 !important;
+        border-radius: 1.5rem 1.5rem 0 0 !important;
+        padding: 1.25rem 1.25rem 5.5rem 1.25rem !important;
+        background-color: #FFFFFF !important;
+        border-top: 1px solid #E2E8F0 !important;
+        box-shadow: 0 -16px 40px rgba(2, 6, 23, 0.35) !important;
+    }
+
+    html.dark #session-summary-panel[data-mobile-drawer-open="true"] {
+        background-color: #151D2E !important;
+        border-top: 1px solid #29354F !important;
+    }
+}
+
+html.dark #mobile-session-summary-bar {
+    background-color: #131B2E !important;
+    border-color: #212C42 !important;
+}

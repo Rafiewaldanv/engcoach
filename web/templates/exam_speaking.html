@@ -1,0 +1,589 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="max-w-6xl mx-auto pb-24 lg:pb-10 space-y-5"
+     x-data="{
+        loading: true,
+        errorMsg: '',
+        source: '',
+        searchQuery: '',
+        cueCards: [],
+        selectedIdx: 0,
+
+        // 1-Minute Preparation Timer (60s)
+        prepSeconds: 60,
+        prepRunning: false,
+        prepInterval: null,
+
+        // Microphone & Speech Recognition State
+        isRecording: false,
+        speakSeconds: 0,
+        speakInterval: null,
+        recognition: null,
+        mediaRecorder: null,
+        audioChunks: [],
+        recordedAudioUrl: '',
+        transcript: '',
+        interimTranscript: '',
+        hasFinishedRecording: false,
+
+        // AI Examiner Evaluation State
+        evaluating: false,
+        evalError: '',
+        evaluation: null,
+
+        async init() {
+            await this.loadCueCards();
+        },
+
+        authHeaders(withJson = false) {
+            const headers = { 'Accept': 'application/json' };
+            if (withJson) {
+                headers['Content-Type'] = 'application/json';
+            }
+            try {
+                const token = localStorage.getItem('token') || localStorage.getItem('auth_token') || sessionStorage.getItem('token');
+                if (token) {
+                    headers['Authorization'] = 'Bearer ' + token;
+                }
+            } catch (_) {}
+            return headers;
+        },
+
+        async loadCueCards() {
+            this.loading = true;
+            this.errorMsg = '';
+            try {
+                const res = await fetch('/api/exam/speaking/cue-cards', {
+                    method: 'GET',
+                    headers: this.authHeaders(false),
+                    credentials: 'same-origin'
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    this.errorMsg = data.message || 'Gagal memuat daftar cue cards dari server.';
+                    return;
+                }
+                this.cueCards = data.cue_cards || [];
+                this.source = data.source || 'youshowielts_mcp';
+                this.selectedIdx = 0;
+            } catch (err) {
+                console.error('Error fetching speaking cue cards:', err);
+                this.errorMsg = 'Terjadi kesalahan jaringan saat mengambil cue cards.';
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        filteredCards() {
+            const q = (this.searchQuery || '').trim().toLowerCase();
+            if (!q) return this.cueCards;
+            return this.cueCards.filter(c =>
+                (c.title || '').toLowerCase().includes(q) ||
+                (c.category || '').toLowerCase().includes(q) ||
+                (c.prompt || '').toLowerCase().includes(q)
+            );
+        },
+
+        activeCard() {
+            if (!this.cueCards.length) return null;
+            return this.cueCards[this.selectedIdx] || this.cueCards[0];
+        },
+
+        selectCardById(card) {
+            const idx = this.cueCards.findIndex(c => c.id === card.id);
+            if (idx !== -1) {
+                this.selectedIdx = idx;
+            }
+            this.resetPrepTimer();
+            this.stopRecording(false);
+            this.transcript = '';
+            this.interimTranscript = '';
+            this.recordedAudioUrl = '';
+            this.hasFinishedRecording = false;
+            this.speakSeconds = 0;
+            this.evaluation = null;
+            this.evalError = '';
+        },
+
+        // --- 1-Minute Preparation Timer Controls ---
+        togglePrepTimer() {
+            if (this.prepRunning) {
+                this.pausePrepTimer();
+            } else {
+                if (this.prepSeconds <= 0) this.prepSeconds = 60;
+                this.prepRunning = true;
+                this.prepInterval = setInterval(() => {
+                    if (this.prepSeconds > 0) {
+                        this.prepSeconds--;
+                    } else {
+                        this.pausePrepTimer();
+                    }
+                }, 1000);
+            }
+        },
+
+        pausePrepTimer() {
+            this.prepRunning = false;
+            if (this.prepInterval) {
+                clearInterval(this.prepInterval);
+                this.prepInterval = null;
+            }
+        },
+
+        resetPrepTimer() {
+            this.pausePrepTimer();
+            this.prepSeconds = 60;
+        },
+
+        formatSeconds(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return m + ':' + s;
+        },
+
+        // --- Microphone Recording Controls ---
+        async toggleRecording() {
+            if (this.isRecording) {
+                await this.stopRecording(true);
+            } else {
+                await this.startRecording();
+            }
+        },
+
+        async startRecording() {
+            this.pausePrepTimer();
+            this.hasFinishedRecording = false;
+            this.evalError = '';
+            this.interimTranscript = '';
+            this.speakSeconds = 0;
+            this.isRecording = true;
+
+            this.speakInterval = setInterval(() => {
+                this.speakSeconds++;
+            }, 1000);
+
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (SpeechRec) {
+                try {
+                    this.recognition = new SpeechRec();
+                    this.recognition.lang = 'en-US';
+                    this.recognition.continuous = true;
+                    this.recognition.interimResults = true;
+
+                    this.recognition.onresult = (event) => {
+                        let interim = '';
+                        let finalChunk = '';
+                        for (let i = event.resultIndex; i < event.results.length; i++) {
+                            const piece = event.results[i][0].transcript;
+                            if (event.results[i].isFinal) {
+                                finalChunk += piece + ' ';
+                            } else {
+                                interim += piece;
+                            }
+                        }
+                        if (finalChunk) {
+                            this.transcript = (this.transcript + ' ' + finalChunk).trim();
+                        }
+                        this.interimTranscript = interim;
+                    };
+
+                    this.recognition.onerror = () => {};
+                    this.recognition.start();
+                } catch (_) {}
+            }
+
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    this.audioChunks = [];
+                    this.mediaRecorder = new MediaRecorder(stream);
+                    this.mediaRecorder.ondataavailable = (e) => {
+                        if (e.data && e.data.size > 0) this.audioChunks.push(e.data);
+                    };
+                    this.mediaRecorder.onstop = () => {
+                        if (this.audioChunks.length > 0) {
+                            const blob = new Blob(this.audioChunks, { type: 'audio/webm' });
+                            this.recordedAudioUrl = URL.createObjectURL(blob);
+                        }
+                        stream.getTracks().forEach(t => t.stop());
+                    };
+                    this.mediaRecorder.start();
+                } catch (_) {}
+            }
+        },
+
+        async stopRecording(markCompleted = true) {
+            if (!this.isRecording) return;
+            this.isRecording = false;
+
+            if (this.speakInterval) {
+                clearInterval(this.speakInterval);
+                this.speakInterval = null;
+            }
+            if (this.recognition) {
+                try { this.recognition.stop(); } catch (_) {}
+                this.recognition = null;
+            }
+            if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+                try { this.mediaRecorder.stop(); } catch (_) {}
+            }
+
+            if (this.interimTranscript) {
+                this.transcript = (this.transcript + ' ' + this.interimTranscript).trim();
+                this.interimTranscript = '';
+            }
+            if (markCompleted) {
+                this.hasFinishedRecording = true;
+                if (this.wordCount() >= 8) {
+                    await this.evaluateSpeaking();
+                }
+            }
+        },
+
+        async evaluateSpeaking() {
+            if (this.evaluating) return;
+            if (this.wordCount() < 5) {
+                this.evalError = 'Ucapkan atau ketik minimal 5 kata terlebih dahulu sebelum menilai.';
+                return;
+            }
+
+            const card = this.activeCard();
+            this.evaluating = true;
+            this.evalError = '';
+
+            try {
+                const res = await fetch('/api/exam/speaking/evaluate', {
+                    method: 'POST',
+                    headers: this.authHeaders(true),
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        cue_card_id: card ? card.id : '',
+                        topic: card ? card.title : '',
+                        prompt: card ? card.prompt : '',
+                        bullet_points: card ? (card.bullet_points || []) : [],
+                        transcript: this.transcript,
+                        duration_seconds: this.speakSeconds
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    this.evalError = data.message || 'Gagal mengevaluasi jawaban speaking.';
+                    return;
+                }
+                this.evaluation = data;
+            } catch (err) {
+                console.error('Error evaluating speaking:', err);
+                this.evalError = 'Terjadi kesalahan jaringan saat menghubungi AI Examiner.';
+            } finally {
+                this.evaluating = false;
+            }
+        },
+
+        wordCount() {
+            const clean = (this.transcript || '').trim();
+            return clean ? clean.split(/\s+/).length : 0;
+        }
+     }"
+     x-init="init()">
+
+    <!-- Top Navigation Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+            <a href="/exam" class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700 hover:text-indigo-600 transition">
+                &larr; Exam Prep
+            </a>
+            <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">
+                IELTS Speaking &middot; Part 2 Cue Cards
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <span x-show="source" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold"
+                  x-text="'MCP: ' + source"></span>
+            <button type="button" @click="loadCueCards()"
+                    class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:text-indigo-600 cursor-pointer">
+                Refresh Topics
+            </button>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div x-show="loading" class="rounded-3xl bg-white border border-slate-200/80 p-10 text-center space-y-2 shadow-sm">
+        <p class="text-sm font-extrabold text-slate-800">Memuat daftar Cue Cards dari YoushowIELTS MCP...</p>
+        <p class="text-xs text-slate-400">Menghubungkan proxy backend ke API IELTS Speaking Part 2</p>
+    </div>
+
+    <!-- Error State -->
+    <div x-show="!loading && errorMsg" class="rounded-3xl bg-rose-50 border border-rose-200 p-6 text-center space-y-3">
+        <p class="text-sm font-extrabold text-rose-800" x-text="errorMsg"></p>
+        <button type="button" @click="loadCueCards()"
+                class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">
+            Coba Lagi
+        </button>
+    </div>
+
+    <!-- Main Workspace -->
+    <div x-show="!loading && !errorMsg && cueCards.length > 0" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Cue Card Topic List -->
+        <div class="lg:col-span-4 rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-extrabold text-slate-900">Cue Card Topics</h2>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold"
+                      x-text="filteredCards().length + ' topics'"></span>
+            </div>
+
+            <input type="text"
+                   x-model="searchQuery"
+                   placeholder="Cari topik speaking..."
+                   class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500">
+
+            <div class="space-y-2 max-h-[540px] overflow-y-auto pr-1">
+                <template x-for="(card, idx) in filteredCards()" :key="card.id || idx">
+                    <button type="button"
+                            @click="selectCardById(card)"
+                            :class="activeCard() && activeCard().id === card.id
+                                ? 'border-indigo-500 bg-indigo-50/70 shadow-xs'
+                                : 'border-slate-200/80 bg-slate-50/50 hover:border-indigo-300 hover:bg-white'"
+                            class="w-full text-left p-3.5 rounded-2xl border transition space-y-1 cursor-pointer">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600"
+                                  x-text="card.category || 'Part 2'"></span>
+                            <span x-show="activeCard() && activeCard().id === card.id"
+                                  class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-extrabold text-slate-900 line-clamp-2"
+                           x-text="card.title"></p>
+                    </button>
+                </template>
+            </div>
+        </div>
+
+        <!-- Center / Main Stage -->
+        <div class="lg:col-span-8 space-y-5" x-show="activeCard()">
+
+            <!-- Cue Card Display & Mic Recorder -->
+            <div class="rounded-3xl bg-white border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                    <div class="space-y-1">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-extrabold"
+                              x-text="(activeCard().part || 'Part 2') + ' \u00B7 ' + (activeCard().category || 'Cue Card')"></span>
+                        <p class="text-xs text-slate-400 font-medium">You have 1 minute to prepare, then speak for 1&ndash;2 minutes.</p>
+                    </div>
+
+                    <!-- 1-Minute Prep Timer -->
+                    <div class="flex items-center gap-2 bg-slate-50 border border-slate-200/80 px-3.5 py-2 rounded-2xl">
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Prep Timer</p>
+                            <p class="text-base font-extrabold tabular-nums"
+                               :class="prepSeconds <= 10 ? 'text-rose-600' : 'text-slate-900'"
+                               x-text="formatSeconds(prepSeconds)"></p>
+                        </div>
+                        <button type="button"
+                                @click="togglePrepTimer()"
+                                :class="prepRunning ? 'bg-amber-500 text-white' : 'bg-indigo-600 text-white'"
+                                class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer"
+                                x-text="prepRunning ? 'Pause' : 'Start 1m'"></button>
+                        <button type="button"
+                                @click="resetPrepTimer()"
+                                class="px-2.5 py-1.5 rounded-xl bg-slate-200/70 text-slate-700 text-xs font-bold hover:bg-slate-200 cursor-pointer">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cue Card Topic & Bullet Prompts -->
+                <div class="max-w-2xl mx-auto rounded-2xl bg-gradient-to-br from-indigo-50/80 via-white to-slate-50 border border-indigo-100 p-6 sm:p-7 space-y-4">
+                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug"
+                        x-text="activeCard().title"></h1>
+
+                    <p x-show="activeCard().prompt && activeCard().prompt !== activeCard().title"
+                       class="text-xs sm:text-sm text-slate-600 leading-relaxed"
+                       x-text="activeCard().prompt"></p>
+
+                    <div class="space-y-2 pt-1">
+                        <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">You should say:</p>
+                        <ul class="space-y-2">
+                            <template x-for="(point, pIdx) in (activeCard().bullet_points || [])" :key="pIdx">
+                                <li class="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 font-medium">
+                                    <span class="w-5 h-5 rounded-full bg-indigo-600/10 text-indigo-700 text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 mt-0.5"
+                                          x-text="pIdx + 1"></span>
+                                    <span x-text="point"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+
+                    <div x-show="activeCard().follow_ups && activeCard().follow_ups.length > 0"
+                         class="pt-4 mt-4 border-t border-indigo-100/80 space-y-2">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Part 3 Follow-Up Discussion:</p>
+                        <ul class="space-y-1.5">
+                            <template x-for="(fq, fIdx) in (activeCard().follow_ups || [])" :key="fIdx">
+                                <li class="text-xs text-slate-600 flex items-start gap-2">
+                                    <span class="text-indigo-500 font-bold">&bull;</span>
+                                    <span x-text="fq"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Centered Microphone Recording Studio -->
+                <div class="flex flex-col items-center justify-center text-center pt-2 space-y-3">
+                    <button type="button"
+                            @click="toggleRecording()"
+                            :class="isRecording
+                                ? 'bg-rose-600 hover:bg-rose-700 ring-8 ring-rose-500/20 animate-pulse'
+                                : 'bg-[#4F46E5] hover:bg-[#4338CA] ring-8 ring-indigo-500/10'"
+                            class="w-16 h-16 rounded-full text-white flex items-center justify-center shadow-lg transition cursor-pointer"
+                            :title="isRecording ? 'Stop Recording' : 'Start Recording'">
+                        <svg x-show="!isRecording" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+                        </svg>
+                        <svg x-show="isRecording" class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                            <rect x="6" y="6" width="12" height="12" rx="2"/>
+                        </svg>
+                    </button>
+
+                    <div class="space-y-0.5">
+                        <p class="text-xs sm:text-sm font-extrabold"
+                           :class="isRecording ? 'text-rose-600' : 'text-slate-800'"
+                           x-text="isRecording ? ('Recording Speaking... ' + formatSeconds(speakSeconds)) : 'Tap Microphone to Start Speaking'"></p>
+                        <p class="text-[11px] text-slate-400">
+                            Target speaking duration: 01:00 &ndash; 02:00 minutes
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transcript & AI Examiner Evaluation Card -->
+            <div class="rounded-3xl bg-white border border-slate-200/80 p-6 sm:p-7 shadow-sm space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">Speaking Transcript &amp; AI Examiner</h2>
+                        <p class="text-xs text-slate-500">Rekam suara Anda atau ketik jawaban di bawah, lalu jalankan penilaian 4 kriteria IELTS</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold"
+                          x-text="wordCount() + ' words \u00B7 ' + formatSeconds(speakSeconds)"></span>
+                </div>
+
+                <!-- Audio Playback if recorded -->
+                <div x-show="recordedAudioUrl" class="pt-1">
+                    <audio :src="recordedAudioUrl" controls class="w-full h-10 rounded-xl"></audio>
+                </div>
+
+                <!-- Live / Editable Transcript Box -->
+                <div class="space-y-2">
+                    <label class="text-xs font-extrabold text-slate-700">Speech Transcript</label>
+                    <textarea x-model="transcript"
+                              rows="4"
+                              placeholder="Transkrip suara Anda akan muncul otomatis di sini saat berbicara (atau ketik jawaban speaking Anda secara manual untuk langsung dinilai AI)..."
+                              class="w-full rounded-2xl bg-slate-50 border border-slate-200 p-4 text-xs sm:text-sm text-slate-800 leading-relaxed focus:outline-none focus:border-indigo-500"></textarea>
+                    <p x-show="interimTranscript" class="text-xs italic text-indigo-600" x-text="'Listening: ' + interimTranscript"></p>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <p x-show="evalError" class="text-xs font-bold text-rose-600" x-text="evalError"></p>
+                        <div class="ml-auto">
+                            <button type="button"
+                                    @click="evaluateSpeaking()"
+                                    :disabled="evaluating || wordCount() < 5"
+                                    :class="(evaluating || wordCount() < 5) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-indigo-700 cursor-pointer'"
+                                    class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold transition shadow-xs">
+                                <span x-show="!evaluating">Evaluate Band Score &rarr;</span>
+                                <span x-show="evaluating">Analyzing Speaking...</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Evaluation Result Panel -->
+                <div x-show="evaluation" x-cloak class="pt-4 border-t border-slate-100 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 p-5 text-white">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-100">Official IELTS Speaking Assessment</p>
+                            <h3 class="text-lg font-extrabold mt-0.5">Estimated Overall Band Score</h3>
+                            <p class="text-[11px] text-indigo-100 mt-0.5" x-text="'Engine: ' + (evaluation && evaluation.evaluator ? evaluation.evaluator : 'AI Examiner')"></p>
+                        </div>
+                        <div class="px-5 py-3 rounded-2xl bg-white/15 backdrop-blur-xs text-center">
+                            <span class="text-3xl font-black tabular-nums" x-text="evaluation ? Number(evaluation.overall_band).toFixed(1) : '0.0'"></span>
+                            <span class="text-xs font-bold text-indigo-100 block">/ 9.0</span>
+                        </div>
+                    </div>
+
+                    <!-- 4 Official Criteria Breakdown -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
+                            <p class="text-[11px] font-bold text-slate-500">Fluency &amp; Coherence</p>
+                            <p class="text-xl font-extrabold text-indigo-600 mt-1" x-text="evaluation ? Number(evaluation.fluency_coherence).toFixed(1) : '-'"></p>
+                        </div>
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
+                            <p class="text-[11px] font-bold text-slate-500">Lexical Resource</p>
+                            <p class="text-xl font-extrabold text-indigo-600 mt-1" x-text="evaluation ? Number(evaluation.lexical_resource).toFixed(1) : '-'"></p>
+                        </div>
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
+                            <p class="text-[11px] font-bold text-slate-500">Grammar Range</p>
+                            <p class="text-xl font-extrabold text-indigo-600 mt-1" x-text="evaluation ? Number(evaluation.grammatical_range).toFixed(1) : '-'"></p>
+                        </div>
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
+                            <p class="text-[11px] font-bold text-slate-500">Pronunciation</p>
+                            <p class="text-xl font-extrabold text-indigo-600 mt-1" x-text="evaluation ? Number(evaluation.pronunciation).toFixed(1) : '-'"></p>
+                        </div>
+                    </div>
+
+                    <!-- Examiner Feedback & Strengths -->
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 sm:p-5 space-y-3">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Examiner Feedback</h4>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed" x-text="evaluation && evaluation.feedback"></p>
+                        <ul class="space-y-1.5 pt-1" x-show="evaluation && evaluation.strengths && evaluation.strengths.length > 0">
+                            <template x-for="(st, sIdx) in (evaluation ? (evaluation.strengths || []) : [])" :key="sIdx">
+                                <li class="text-xs text-emerald-700 font-semibold flex items-start gap-2">
+                                    <span>&#10003;</span>
+                                    <span x-text="st"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+
+                    <!-- Sentence-by-Sentence Phrasing Improvements -->
+                    <div x-show="evaluation && evaluation.improvements && evaluation.improvements.length > 0" class="space-y-2.5">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Natural Phrasing &amp; Grammar Upgrades</h4>
+                        <template x-for="(imp, iIdx) in (evaluation ? (evaluation.improvements || []) : [])" :key="iIdx">
+                            <div class="rounded-2xl border border-slate-200/80 p-4 space-y-1.5 bg-white">
+                                <p class="text-xs text-rose-600 line-through" x-text="imp.original"></p>
+                                <p class="text-xs sm:text-sm font-bold text-emerald-700" x-text="imp.improved"></p>
+                                <p class="text-[11px] text-slate-500" x-text="imp.reason"></p>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Band 8.0+ Vocabulary Upgrades -->
+                    <div x-show="evaluation && evaluation.vocabulary_upgrades && evaluation.vocabulary_upgrades.length > 0" class="space-y-2.5">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Band 8.0+ Vocabulary Upgrades</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <template x-for="(voc, vIdx) in (evaluation ? (evaluation.vocabulary_upgrades || []) : [])" :key="vIdx">
+                                <div class="rounded-2xl bg-indigo-50/50 border border-indigo-100 p-3.5 space-y-1">
+                                    <div class="flex items-center gap-2 text-xs">
+                                        <span class="text-slate-500" x-text="voc.basic"></span>
+                                        <span class="text-indigo-500 font-bold">&rarr;</span>
+                                        <span class="font-extrabold text-indigo-700" x-text="voc.advanced"></span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-600 italic" x-text="voc.example"></p>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Model Band 8.5 Response -->
+                    <div x-show="evaluation && evaluation.sample_answer" class="rounded-2xl bg-amber-50/60 border border-amber-200/70 p-4 sm:p-5 space-y-2">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Band 8.5 Model Response</h4>
+                        <p class="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line" x-text="evaluation && evaluation.sample_answer"></p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{{end}}

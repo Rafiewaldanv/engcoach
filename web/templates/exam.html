@@ -1,0 +1,427 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+
+<div class="space-y-6" x-data="examPrepApp()" x-init="init()">
+    <!-- TOP HEADER: Title + Segmented Control IELTS / TOEFL -->
+    <div class="flex items-center justify-between gap-3">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="text-xl sm:text-2xl">🎓</span>
+                <h2 class="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight">Exam Prep</h2>
+            </div>
+            <p class="hidden sm:block text-xs text-slate-500 mt-0.5">
+                Structured drills, mock tests, and band score tracking
+            </p>
+        </div>
+
+        <!-- Segmented Control IELTS / TOEFL -->
+        <div class="inline-flex items-center p-1 rounded-full bg-[#ECEEF2] border border-slate-200/80">
+            <button type="button"
+                    @click="selectExam('ielts_academic')"
+                    :class="selectedExam === 'ielts_academic'
+                        ? 'bg-[#785819] text-white shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'"
+                    class="px-4 py-1.5 rounded-full text-xs font-extrabold transition">
+                IELTS
+            </button>
+            <button type="button"
+                    @click="selectExam('toefl_ibt')"
+                    :class="selectedExam === 'toefl_ibt'
+                        ? 'bg-[#785819] text-white shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'"
+                    class="px-4 py-1.5 rounded-full text-xs font-extrabold transition">
+                TOEFL
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN 12-COL GRID: LEFT CONTENT (8 cols) + RIGHT SIDEBAR (4 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- LEFT / CENTER COLUMN -->
+        <div class="lg:col-span-8 space-y-6">
+            <!-- AMBER-CORAL GRADIENT TARGET CARD -->
+            <div class="rounded-3xl bg-gradient-to-r from-[#F59E0B] via-[#F97316] to-[#F43F5E] p-5 sm:p-7 text-slate-900 shadow-sm space-y-5">
+                <!-- Top Pills -->
+                <div class="flex items-center justify-between gap-2">
+                    <span class="px-3.5 py-1 rounded-full bg-white/90 text-slate-900 text-xs font-extrabold shadow-xs"
+                          x-text="'Target: ' + examConfig.targetLabel"></span>
+                    <span class="px-3.5 py-1 rounded-full bg-white/90 text-emerald-700 text-xs font-extrabold shadow-xs"
+                          x-text="examConfig.deltaLabel"></span>
+                </div>
+
+                <!-- Score & Percentage -->
+                <div class="flex items-end justify-between gap-4 pt-1">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-900/80">Current estimate</p>
+                        <p class="text-4xl sm:text-5xl font-extrabold text-slate-950 tracking-tight mt-0.5"
+                           x-text="currentOverall"></p>
+                    </div>
+                    <span class="text-xl sm:text-2xl font-extrabold text-slate-950"
+                          x-text="overallPercent + '%'"></span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full h-2.5 rounded-full bg-white/45 overflow-hidden">
+                    <div class="h-full rounded-full bg-slate-950 transition-all duration-500"
+                         :style="'width:' + overallPercent + '%'"></div>
+                </div>
+            </div>
+
+            <!-- SKILL BREAKDOWN SECTION -->
+            <div class="space-y-3.5">
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Skill Breakdown</h3>
+
+                <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+                    <template x-for="skill in skillCards" :key="skill.key">
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col justify-between space-y-3 hover:border-amber-300 transition">
+                            <!-- Top Row: Icon + Delta -->
+                            <div class="flex items-center justify-between gap-1">
+                                <div :class="skill.iconBg" class="w-8 h-8 rounded-xl flex items-center justify-center text-sm" x-text="skill.icon"></div>
+                                <span :class="skill.deltaPositive ? 'text-emerald-600' : 'text-slate-400'"
+                                      class="text-[11px] font-bold"
+                                      x-text="skill.delta"></span>
+                            </div>
+
+                            <!-- Skill Name & Band Score -->
+                            <div>
+                                <p class="text-xs font-medium text-slate-500" x-text="skill.label"></p>
+                                <p class="text-2xl font-extrabold text-slate-900 mt-0.5" x-text="skill.scoreDisplay"></p>
+                            </div>
+
+                            <!-- Mini Amber Progress Bar -->
+                            <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                <div class="h-full rounded-full bg-[#F59E0B] transition-all duration-500"
+                                     :style="'width:' + skill.percent + '%'"></div>
+                            </div>
+
+                            <!-- Practice Link -->
+                            <a :href="'/exam/practice?exam=' + selectedExam + '&section=' + skill.key"
+                               @click.prevent="triggerPractice(skill.label)"
+                               class="inline-flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-[#785819] pt-0.5 transition">
+                                <span>Practice</span>
+                                <span>›</span>
+                            </a>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- BOTTOM 2-COL ROW: TODAY'S STUDY PLAN + START MINI MOCK TEST -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+                <!-- Today's Study Plan Card -->
+                <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between space-y-4">
+                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Today's Study Plan</h3>
+
+                    <div class="relative space-y-4">
+                        <template x-for="(item, idx) in studyPlanItems" :key="idx">
+                            <div @click="item.done = !item.done"
+                                 class="flex items-start justify-between gap-3 p-3 rounded-2xl border border-slate-100 bg-[#FAFAFC] hover:bg-white cursor-pointer transition">
+                                <div class="flex items-start gap-2.5 min-w-0">
+                                    <!-- Status Dot -->
+                                    <span :class="item.done ? 'bg-emerald-500' : 'bg-amber-400'"
+                                          class="w-2 h-2 rounded-full mt-1.5 shrink-0"></span>
+
+                                    <!-- Check Circle -->
+                                    <div :class="item.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300 text-transparent'"
+                                         class="w-4 h-4 rounded-full border flex items-center justify-center text-[10px] font-bold mt-0.5 shrink-0 transition">
+                                        ✓
+                                    </div>
+
+                                    <div class="min-w-0">
+                                        <p :class="item.done ? 'line-through text-slate-400' : 'text-slate-900'"
+                                           class="text-xs font-bold truncate"
+                                           x-text="item.title"></p>
+                                        <p class="text-[11px] text-slate-400 mt-0.5" x-text="item.subtitle"></p>
+                                    </div>
+                                </div>
+
+                                <span :class="item.done ? 'bg-[#E6F7EE] text-emerald-700' : 'bg-[#FEF3C7] text-amber-800'"
+                                      class="px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0"
+                                      x-text="item.done ? 'Done' : item.badge"></span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Dark Navy Start Mini Mock Test Card -->
+                <div class="rounded-3xl bg-[#0B132B] text-white p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+                    <div class="space-y-2.5">
+                        <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-amber-300 text-[11px] font-bold">
+                            Timed Simulation
+                        </span>
+                        <h3 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
+                            <span>🧪</span>
+                            <span>Start Mini Mock Test</span>
+                        </h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Reading · 30 min · Instant band score &amp; explanation
+                        </p>
+                    </div>
+
+                    <div class="pt-1">
+                        <button type="button"
+                                @click="startMiniMock()"
+                                class="w-full sm:w-auto px-6 py-3 rounded-full bg-[#FBBF24] hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-sm transition inline-flex items-center justify-center gap-2">
+                            <span>Start Mock Test</span>
+                            <span>→</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR (Desktop) / BOTTOM CARDS (Mobile) -->
+        <div class="lg:col-span-4 space-y-5">
+            <!-- Band Prediction Card -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-slate-900">Band Prediction</h3>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#785819] text-[10px] font-extrabold uppercase"
+                          x-text="examConfig.shortTag"></span>
+                </div>
+
+                <!-- Circular Donut Ring -->
+                <div class="flex flex-col items-center justify-center py-2">
+                    <div class="relative w-28 h-28 flex items-center justify-center">
+                        <svg class="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#F1F5F9" stroke-width="10"/>
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#F59E0B" stroke-width="10"
+                                    stroke-linecap="round"
+                                    :stroke-dasharray="251.2"
+                                    :stroke-dashoffset="251.2 - (251.2 * (overallPercent / 100))"/>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                            <span class="text-2xl font-extrabold text-slate-900 leading-none" x-text="currentOverall"></span>
+                            <span class="text-[10px] font-semibold text-slate-400 mt-1" x-text="'Goal ' + examConfig.targetScore"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="text-xs text-center text-slate-500 leading-relaxed"
+                   x-text="examConfig.paceText"></p>
+            </div>
+
+            <!-- Progress This Week (Chart.js Line Chart) -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-slate-900">Progress this week</h3>
+                    <span class="text-xs font-bold text-[#D97706]">4.5 hrs logged</span>
+                </div>
+
+                <div class="relative h-32 w-full">
+                    <canvas id="weeklyProgressChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stub Toast Banner -->
+    <div x-show="toastMessage" x-transition
+         class="fixed bottom-20 md:bottom-6 right-4 sm:right-8 z-40 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center justify-between gap-3 text-xs">
+        <span x-text="toastMessage"></span>
+        <button type="button" @click="toastMessage = ''" class="text-slate-400 hover:text-white font-bold">✕</button>
+    </div>
+</div>
+
+<script>
+let examWeeklyChart = null;
+
+function examPrepApp() {
+    return {
+        selectedExam: 'ielts_academic',
+        apiProgress: { reading: 0, listening: 0, writing: 0, speaking: 0 },
+        toastMessage: '',
+        studyPlanItems: [
+            {
+                title: 'Reading: Main Idea · 30 min',
+                subtitle: 'Academic passage · 12 questions',
+                badge: 'Exam',
+                done: false
+            },
+            {
+                title: 'Conversation warm-up · 5 min',
+                subtitle: 'Completed today',
+                badge: 'Done',
+                done: true
+            }
+        ],
+
+        get examConfig() {
+            if (this.selectedExam === 'toefl_ibt') {
+                return {
+                    shortTag: 'TOEFL',
+                    targetLabel: 'TOEFL 105',
+                    targetScore: '105',
+                    deltaLabel: '↑ +6 pts this month',
+                    paceText: 'On pace to reach Score 105 in 3 weeks',
+                    defaults: { reading: 26, listening: 25, writing: 23, speaking: 24 },
+                    maxSection: 30,
+                    overallFallback: '98',
+                    percentFallback: 72
+                };
+            }
+            return {
+                shortTag: 'IELTS',
+                targetLabel: 'IELTS 7.0',
+                targetScore: '7.0',
+                deltaLabel: '↑ +0.5 this month',
+                paceText: 'On pace to reach Band 7.0 in 3 weeks',
+                defaults: { reading: 7.0, listening: 6.5, writing: 6.0, speaking: 6.5 },
+                maxSection: 9.0,
+                overallFallback: '6.5',
+                percentFallback: 65
+            };
+        },
+
+        get currentOverall() {
+            const vals = Object.values(this.apiProgress).filter(v => v > 0);
+            if (vals.length === 0) return this.examConfig.overallFallback;
+            const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+            return this.selectedExam === 'toefl_ibt' ? Math.round(avg * 4).toString() : avg.toFixed(1);
+        },
+
+        get overallPercent() {
+            const vals = Object.values(this.apiProgress).filter(v => v > 0);
+            if (vals.length === 0) return this.examConfig.percentFallback;
+            const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+            return Math.min(100, Math.round((avg / this.examConfig.maxSection) * 100));
+        },
+
+        get skillCards() {
+            const cfg = this.examConfig;
+            const p = this.apiProgress;
+            const defs = [
+                { key: 'reading', label: 'Reading', icon: '📖', iconBg: 'bg-indigo-50 text-indigo-600', delta: '↑ +0.5', deltaPositive: true },
+                { key: 'listening', label: 'Listening', icon: '🎧', iconBg: 'bg-sky-50 text-sky-600', delta: '↑ +0.5', deltaPositive: true },
+                { key: 'writing', label: 'Writing', icon: '✍️', iconBg: 'bg-amber-50 text-amber-600', delta: '- 0.0', deltaPositive: false },
+                { key: 'speaking', label: 'Speaking', icon: '🗣️', iconBg: 'bg-purple-50 text-purple-600', delta: '↑ +0.5', deltaPositive: true }
+            ];
+
+            return defs.map(item => {
+                const raw = p[item.key] > 0 ? p[item.key] : cfg.defaults[item.key];
+                const scoreDisplay = this.selectedExam === 'toefl_ibt' ? Math.round(raw).toString() : Number(raw).toFixed(1);
+                const percent = Math.min(100, Math.round((raw / cfg.maxSection) * 100));
+                return { ...item, scoreDisplay, percent };
+            });
+        },
+
+        async init() {
+            await this.fetchProgress();
+            this.$nextTick(() => this.renderChart());
+        },
+
+        async selectExam(examID) {
+            this.selectedExam = examID;
+            await this.fetchProgress();
+            this.renderChart();
+        },
+
+        async fetchProgress() {
+            try {
+                const res = await fetch('/api/exam/progress?exam=' + encodeURIComponent(this.selectedExam), {
+                    credentials: 'same-origin'
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.progress) {
+                        this.apiProgress = data.progress;
+                    }
+                }
+            } catch (_) {}
+        },
+
+        triggerPractice(sectionName) {
+            this.toastMessage = `📚 ${this.examConfig.shortTag} ${sectionName} drill siap dibuka pada tahap berikutnya.`;
+        },
+
+        startMiniMock() {
+            this.toastMessage = `🧪 Mini Mock Test (${this.examConfig.shortTag} Reading · 30 min) akan segera dimulai.`;
+        },
+
+        renderChart() {
+            const canvas = document.getElementById('weeklyProgressChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+
+            if (examWeeklyChart) {
+                examWeeklyChart.destroy();
+            }
+
+            const dataPoints = this.selectedExam === 'toefl_ibt'
+                ? [88, 90, 89, 93, 95, 97, 98]
+                : [5.5, 5.8, 5.7, 6.0, 6.2, 6.4, 6.5];
+
+            examWeeklyChart = new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        data: dataPoints,
+                        borderColor: '#F59E0B',
+                        backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                        borderWidth: 2.5,
+                        tension: 0.35,
+                        fill: true,
+                        pointRadius: [2, 2, 2, 2, 2, 2, 5],
+                        pointBackgroundColor: ['#F59E0B', '#F59E0B', '#F59E0B', '#F59E0B', '#F59E0B', '#F59E0B', '#10B981'],
+                        pointBorderColor: '#FFFFFF',
+                        pointBorderWidth: 1.5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: true }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: { font: { size: 10 }, color: '#94A3B8' }
+                        },
+                        y: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+    };
+}
+</script>
+<script>
+(function wireExamPracticeRoutes() {
+    function bindExamLinks() {
+        document.querySelectorAll('a, button').forEach((el) => {
+            const txt = (el.textContent || '').trim();
+            if (/Start Mock Test/i.test(txt)) {
+                if (el.tagName === 'A') el.setAttribute('href', '/exam/mock');
+                el.onclick = (e) => { e.preventDefault(); window.location.href = '/exam/mock'; };
+                return;
+            }
+            if (/^Practice\b/i.test(txt)) {
+                const card = el.closest('div[class*="rounded"]');
+                const cardText = card ? card.textContent : '';
+                let target = '/exam/reading';
+                if (/Listening/i.test(cardText)) target = '/exam/listening';
+                else if (/Writing/i.test(cardText)) target = '/exam/writing';
+                else if (/Speaking/i.test(cardText)) target = '/exam/speaking';
+                else if (/Reading/i.test(cardText)) target = '/exam/reading';
+
+                if (el.tagName === 'A') el.setAttribute('href', target);
+                el.onclick = (e) => { e.preventDefault(); window.location.href = target; };
+            }
+        });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindExamLinks);
+    } else {
+        bindExamLinks();
+    }
+    setTimeout(bindExamLinks, 400);
+})();
+</script>
+{{end}}

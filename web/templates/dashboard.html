@@ -1,0 +1,304 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="space-y-6" x-data="{
+    streak: 12,
+    correctionsToday: 5,
+    newWords: 8,
+    bandEstimate: '6.5',
+    scenario: {
+        id: 'coffee_order',
+        title_en: 'Ordering Coffee ☕',
+        title_id: '10 min · Conversation · Natural small talk & polite requests'
+    },
+    weekDays: [
+        { short: 'M', full: 'Mon', done: true },
+        { short: 'T', full: 'Tue', done: true },
+        { short: 'W', full: 'Wed', done: false },
+        { short: 'T', full: 'Thu', done: true },
+        { short: 'F', full: 'Fri', done: true },
+        { short: 'S', full: 'Sat', done: true },
+        { short: 'S', full: 'Sun', done: true }
+    ],
+    async init() {
+        const saved = JSON.parse(localStorage.getItem('engcoach_vocab') || '[]');
+        if (saved.length > 0) {
+            this.newWords = saved.length;
+        }
+        try {
+            const res = await fetch('/api/daily/today', { credentials: 'same-origin' });
+            if (res.ok) {
+                const data = await res.json();
+                if (typeof data.streak === 'number' && data.streak > 0) {
+                    this.streak = data.streak;
+                }
+                if (data.progress && typeof data.progress.corrections === 'number' && data.progress.corrections > 0) {
+                    this.correctionsToday = data.progress.corrections;
+                }
+                if (data.scenario && data.scenario.id) {
+                    this.scenario = {
+                        id: data.scenario.id,
+                        title_en: data.scenario.title_en,
+                        title_id: '10 min · Conversation · ' + data.scenario.title_id
+                    };
+                }
+            }
+        } catch (_) {}
+    }
+}" x-init="init()">
+
+    <!-- ROW 1: HERO CARD (8 cols) + WEEKLY PROGRESS & STREAK CARD (4 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left Hero Card: Today's Practice -->
+        <div class="lg:col-span-8 rounded-3xl bg-[#3632C8] text-white p-6 sm:p-8 shadow-sm flex flex-col justify-between min-h-[230px]">
+            <!-- Top Badges -->
+            <div class="flex items-center justify-between gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white backdrop-blur-sm">
+                    Today's Practice
+                </span>
+                <span class="text-xs font-medium text-indigo-200">
+                    IELTS Speaking<span class="hidden sm:inline"> · Part 1</span>
+                </span>
+            </div>
+
+            <!-- Center Title & Subtitle -->
+            <div class="my-5 space-y-1.5">
+                <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight" x-text="scenario.title_en"></h2>
+                <p class="text-xs sm:text-sm text-indigo-200" x-text="scenario.title_id"></p>
+            </div>
+
+            <!-- Bottom CTA Button + XP -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                <a :href="'/chat?scenario=' + encodeURIComponent(scenario.id)"
+                   class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-white text-[#3632C8] font-bold text-sm shadow-sm hover:bg-indigo-50 transition">
+                    <span>Start Now</span>
+                    <span>→</span>
+                </a>
+                <span class="hidden sm:inline text-xs font-medium text-indigo-200">
+                    +25 XP on completion
+                </span>
+            </div>
+        </div>
+
+        <!-- Right Card (Desktop): Weekly Progress + 7-Day Streak -->
+        <div class="hidden lg:flex lg:col-span-4 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-500">Weekly Progress</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E6F7EE] text-emerald-700">
+                        On track
+                    </span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span class="text-3xl font-extrabold text-slate-900" x-text="bandEstimate"></span>
+                    <span class="text-xs font-semibold text-emerald-600">+0.5 band</span>
+                </div>
+
+                <!-- Smooth Line Chart SVG -->
+                <div class="mt-3">
+                    <svg class="w-full h-14 overflow-visible" viewBox="0 0 240 50">
+                        <defs>
+                            <linearGradient id="bandGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#3B38D0" stop-opacity="0.18"/>
+                                <stop offset="100%" stop-color="#3B38D0" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M 6 40 Q 50 32, 85 30 T 165 18 T 234 8 L 234 48 L 6 48 Z" fill="url(#bandGrad)"/>
+                        <path d="M 6 40 Q 50 32, 85 30 T 165 18 T 234 8" fill="none" stroke="#3B38D0" stroke-width="2.5" stroke-linecap="round"/>
+                        <circle cx="85" cy="30" r="3" fill="#3B38D0"/>
+                        <circle cx="165" cy="18" r="3" fill="#3B38D0"/>
+                        <circle cx="234" cy="8" r="4" fill="#10B981" stroke="#ffffff" stroke-width="1.5"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- 7-Day Streak inside card -->
+            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-slate-800">7-Day Streak</span>
+                    <span class="font-semibold text-slate-400">6 / 7 days</span>
+                </div>
+                <div class="grid grid-cols-7 gap-1.5 text-center">
+                    <template x-for="(d, i) in weekDays" :key="i">
+                        <div class="flex flex-col items-center gap-1">
+                            <span class="text-[10px] font-semibold text-slate-400" x-text="d.short"></span>
+                            <div :class="d.done ? 'bg-[#10B981] text-white' : 'bg-slate-100 text-transparent'"
+                                 class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold">
+                                ✓
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 2: QUICK ACCESS TILES (4 Items: Chat, Exam Prep, Dictionary, Study Plan) -->
+    <div class="grid grid-cols-4 gap-2.5 sm:gap-4">
+        <a href="/chat" class="bg-white rounded-2xl border border-slate-200/80 p-3 sm:px-5 sm:py-4 hover:border-indigo-300 hover:shadow-sm transition flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 text-center sm:text-left">
+            <div class="w-10 h-10 rounded-xl bg-[#EEF0FF] text-[#3B38D0] flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                </svg>
+            </div>
+            <span class="text-xs sm:text-sm font-bold text-slate-800">Chat</span>
+        </a>
+
+        <a href="/exam" class="bg-white rounded-2xl border border-slate-200/80 p-3 sm:px-5 sm:py-4 hover:border-amber-300 hover:shadow-sm transition flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 text-center sm:text-left">
+            <div class="w-10 h-10 rounded-xl bg-[#FEF6E7] text-amber-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+                </svg>
+            </div>
+            <span class="text-xs sm:text-sm font-bold text-slate-800">Exam Prep</span>
+        </a>
+
+        <a href="/dictionary" class="bg-white rounded-2xl border border-slate-200/80 p-3 sm:px-5 sm:py-4 hover:border-emerald-300 hover:shadow-sm transition flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 text-center sm:text-left">
+            <div class="w-10 h-10 rounded-xl bg-[#E8F8F0] text-emerald-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+            </div>
+            <span class="text-xs sm:text-sm font-bold text-slate-800">Dictionary</span>
+        </a>
+
+        <a href="/daily" class="bg-white rounded-2xl border border-slate-200/80 p-3 sm:px-5 sm:py-4 hover:border-rose-300 hover:shadow-sm transition flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 text-center sm:text-left">
+            <div class="w-10 h-10 rounded-xl bg-[#FDECEF] text-rose-500 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+            </div>
+            <span class="text-xs sm:text-sm font-bold text-slate-800">Study Plan</span>
+        </a>
+    </div>
+
+    <!-- MOBILE-ONLY 7-DAY STREAK CARD (Match Mobile Screenshot) -->
+    <div class="lg:hidden bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+            <span class="text-sm font-extrabold text-slate-900">🔥 7-Day Streak</span>
+            <span class="text-xs font-semibold text-slate-400">6 of 7 days</span>
+        </div>
+        <div class="grid grid-cols-7 gap-1.5 text-center">
+            <template x-for="(d, i) in weekDays" :key="i">
+                <div class="flex flex-col items-center gap-1.5">
+                    <span class="text-[11px] font-medium text-slate-400" x-text="d.full"></span>
+                    <div :class="d.done ? 'bg-[#10B981] text-white' : 'bg-slate-100 text-transparent'"
+                         class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold">
+                        ✓
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- ROW 3: 3 METRIC CARDS (Corrections today, New words, Band estimate) -->
+    <div class="grid grid-cols-3 gap-2.5 sm:gap-5">
+        <!-- Card 1: Corrections today -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-6 shadow-sm flex items-center justify-between gap-2">
+            <div class="space-y-1">
+                <p class="text-[11px] sm:text-xs font-semibold text-slate-500">Corrections today</p>
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xl sm:text-3xl font-extrabold text-[#E11D48]" x-text="correctionsToday"></span>
+                    <span class="sm:hidden w-1.5 h-1.5 rounded-full bg-[#E11D48]"></span>
+                </div>
+                <p class="hidden sm:block text-xs text-slate-400">Prepositions &amp; tense</p>
+            </div>
+            <div class="hidden sm:flex w-11 h-11 rounded-full bg-[#FFF1F2] text-[#E11D48] items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Card 2: New words -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-6 shadow-sm flex items-center justify-between gap-2">
+            <div class="space-y-1">
+                <p class="text-[11px] sm:text-xs font-semibold text-slate-500">New words</p>
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xl sm:text-3xl font-extrabold text-[#3B38D0]" x-text="newWords"></span>
+                    <span class="sm:hidden w-1.5 h-1.5 rounded-full bg-[#3B38D0]"></span>
+                </div>
+                <p class="hidden sm:block text-xs text-slate-400">Saved to flashcard deck</p>
+            </div>
+            <div class="hidden sm:flex w-11 h-11 rounded-full bg-[#EEF0FF] text-[#3B38D0] items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Card 3: Band estimate -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-6 shadow-sm flex items-center justify-between gap-2">
+            <div class="space-y-1">
+                <p class="text-[11px] sm:text-xs font-semibold text-slate-500">Band estimate</p>
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xl sm:text-3xl font-extrabold text-[#0D9488]" x-text="bandEstimate"></span>
+                    <span class="sm:hidden w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                </div>
+                <p class="hidden sm:block text-xs text-slate-400">IELTS Academic readiness</p>
+            </div>
+            <div class="hidden sm:flex w-12 h-12 rounded-full border-[3.5px] border-[#10B981] text-xs font-extrabold text-slate-800 items-center justify-center shrink-0"
+                 x-text="bandEstimate">
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 4: RECOMMENDED FOR YOU -->
+    <div class="space-y-3.5">
+        <div class="flex items-center justify-between">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Recommended for you</h3>
+            <a href="/exam" class="text-xs font-bold text-[#3B38D0] hover:underline">
+                <span class="sm:hidden">See all</span>
+                <span class="hidden sm:inline">Browse all lessons</span>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Card 1: Reading Passage -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-amber-800">
+                            Reading Passage
+                        </span>
+                        <span class="text-xs font-medium text-slate-400">8 min · IELTS Academic</span>
+                    </div>
+                    <h4 class="text-base sm:text-lg font-extrabold text-slate-900">Urban Green Spaces</h4>
+                    <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                        Practice True / False / Not Given questions with highlighted Indonesian vocabulary notes.
+                    </p>
+                </div>
+                <div>
+                    <a href="/exam" class="inline-flex items-center gap-1 text-xs font-bold text-[#3B38D0] hover:underline">
+                        <span>Read passage</span>
+                        <span>→</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Card 2: Writing Task -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-[#EEF0FF] text-[#3B38D0]">
+                            Writing Task
+                        </span>
+                        <span class="text-xs font-medium text-slate-400">15 min · TOEFL iBT</span>
+                    </div>
+                    <h4 class="text-base sm:text-lg font-extrabold text-slate-900">Remote Work Essay</h4>
+                    <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                        Build a clear 4-paragraph opinion essay with instant AI coherence and grammar feedback.
+                    </p>
+                </div>
+                <div>
+                    <a href="/exam" class="inline-flex items-center gap-1 text-xs font-bold text-[#3B38D0] hover:underline">
+                        <span>Draft response</span>
+                        <span>→</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}

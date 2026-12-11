@@ -1,0 +1,148 @@
+{{define "speaking_result_panel"}}
+<div x-show="result !== null" x-transition class="space-y-4 pb-24">
+    <!-- YOUR TRANSCRIPT CARD WITH CORAL FILLER HIGHLIGHTS -->
+    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-3">
+        <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900">Your Transcript</h3>
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[11px] font-extrabold"
+                  x-text="(result?.filler_count || 0) + ' fillers'"></span>
+        </div>
+
+        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed"
+           x-html="highlightedTranscriptHtml"></p>
+    </div>
+
+    <!-- STATS PILL ROW: WPM | Fillers | Duration -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 py-3.5 px-4 shadow-xs grid grid-cols-3 divide-x divide-slate-200 text-center">
+        <div>
+            <p class="text-lg font-extrabold text-slate-900" x-text="result?.wpm || 0"></p>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">WPM</p>
+        </div>
+        <div>
+            <p class="text-lg font-extrabold text-rose-500" x-text="result?.filler_count || 0"></p>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Fillers</p>
+        </div>
+        <div>
+            <p class="text-lg font-extrabold text-slate-900" x-text="formattedDuration"></p>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Duration</p>
+        </div>
+    </div>
+
+    <!-- ESTIMATED BAND CARD + 4 CRITERIA -->
+    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-5">
+        <div class="flex items-center justify-between gap-4">
+            <div>
+                <p class="text-xs font-bold text-slate-400">Estimated Band</p>
+                <p class="text-2xl sm:text-3xl font-extrabold text-indigo-600 tracking-tight mt-0.5">
+                    <span x-text="Number(result?.band || 0).toFixed(1)"></span> Speaking
+                </p>
+            </div>
+
+            <!-- Circular Band Ring -->
+            <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                    <circle cx="32" cy="32" r="26" fill="none" stroke="#E2E8F0" stroke-width="5"/>
+                    <circle cx="32" cy="32" r="26" fill="none" stroke="#10B981" stroke-width="5"
+                            stroke-linecap="round"
+                            :stroke-dasharray="163.36"
+                            :stroke-dashoffset="163.36 - (163.36 * Math.min(1, (result?.band || 0) / 9.0))"/>
+                </svg>
+                <span class="absolute text-sm font-extrabold text-slate-900"
+                      x-text="Number(result?.band || 0).toFixed(1)"></span>
+            </div>
+        </div>
+
+        <!-- 4 Criteria Grid -->
+        <div class="grid grid-cols-2 gap-x-5 gap-y-3.5 pt-1">
+            <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="text-slate-600">Fluency</span>
+                    <span class="text-slate-900" x-text="Number(result?.criteria?.fluency_coherence || 0).toFixed(1)"></span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full rounded-full bg-amber-400"
+                         :style="'width:' + Math.min(100, Math.round(((result?.criteria?.fluency_coherence || 0)/9)*100)) + '%'"></div>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="text-slate-600">Lexical</span>
+                    <span class="text-slate-900" x-text="Number(result?.criteria?.lexical || 0).toFixed(1)"></span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full rounded-full bg-emerald-500"
+                         :style="'width:' + Math.min(100, Math.round(((result?.criteria?.lexical || 0)/9)*100)) + '%'"></div>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="text-slate-600">Grammar</span>
+                    <span class="text-slate-900" x-text="Number(result?.criteria?.grammar || 0).toFixed(1)"></span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full rounded-full bg-amber-400"
+                         :style="'width:' + Math.min(100, Math.round(((result?.criteria?.grammar || 0)/9)*100)) + '%'"></div>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="text-slate-600">Pronunciation</span>
+                    <span class="text-slate-900" x-text="Number(result?.criteria?.pronunciation || 0).toFixed(1)"></span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full rounded-full bg-emerald-500"
+                         :style="'width:' + Math.min(100, Math.round(((result?.criteria?.pronunciation || 0)/9)*100)) + '%'"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Strengths & Improvements Compact -->
+        <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
+            <template x-for="(imp, idx) in (result?.improvements || [])" :key="idx">
+                <p class="text-slate-600 flex items-start gap-2">
+                    <span class="text-amber-500 font-bold">•</span>
+                    <span x-text="imp"></span>
+                </p>
+            </template>
+        </div>
+    </div>
+
+    <!-- TRY SAYING IT THIS WAY (SAMPLE ANSWER + TTS BUTTON) -->
+    <div class="rounded-3xl bg-[#EEF2FF] border border-indigo-200/70 p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <span>💡</span>
+                <span>Try saying it this way:</span>
+            </h3>
+            <button type="button"
+                    @click="playSampleTTS()"
+                    :class="isSpeakingTTS ? 'bg-rose-500' : 'bg-indigo-600 hover:bg-indigo-700'"
+                    class="w-8 h-8 rounded-lg text-white flex items-center justify-center shadow-xs transition"
+                    title="Listen to sample answer">
+                <span x-text="isSpeakingTTS ? '⏹' : '▶'"></span>
+            </button>
+        </div>
+
+        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed italic"
+           x-text="'“' + (result?.sample_better_answer || '') + '”'"></p>
+    </div>
+
+    <!-- BOTTOM STICKY ACTION BAR: Retry & Next -->
+    <div class="fixed bottom-16 md:bottom-0 left-0 right-0 md:left-64 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3">
+        <div class="max-w-md mx-auto grid grid-cols-2 gap-3">
+            <button type="button"
+                    @click="retryRecording()"
+                    class="py-2.5 px-4 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-extrabold transition">
+                Retry
+            </button>
+            <a :href="nextPartUrl"
+               class="py-2.5 px-4 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold text-center shadow-xs transition">
+                Next question
+            </a>
+        </div>
+    </div>
+</div>
+{{end}}

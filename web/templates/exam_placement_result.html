@@ -1,0 +1,165 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<div class="max-w-3xl mx-auto space-y-6 pb-20"
+     x-data="{
+        generating: false,
+        targetBand: {{printf "%.1f" .Result.RecommendedTarget}},
+        weeks: {{.Result.RecommendedWeeks}},
+        examId: '{{.Result.ExamID}}',
+        weaknessMap: {{json .Result.WeaknessMap}},
+        async generatePlan() {
+            this.generating = true;
+            try {
+                const res = await fetch('/api/exam/plan/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        exam_id: this.examId,
+                        target_band: Number(this.targetBand),
+                        weeks: Number(this.weeks),
+                        weakness_map: this.weaknessMap
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.redirect_url) {
+                    window.location.href = data.redirect_url;
+                }
+            } finally {
+                this.generating = false;
+            }
+        }
+     }">
+
+    <!-- HEADER -->
+    <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+            <a href="/exam"
+               class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 shadow-2xs">
+                ←
+            </a>
+            <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#785819]">Diagnostic Complete</span>
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Your Estimated Band &amp; Skill Radar</h2>
+            </div>
+        </div>
+
+        <span class="px-3 py-1 rounded-full bg-[#E6F7EE] text-emerald-700 text-xs font-extrabold">
+            CEFR {{.Result.CEFRLevel}}
+        </span>
+    </div>
+
+    <!-- BAND ESTIMATE + RADAR CHART GRID -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Band Score Hero Card -->
+        <div class="rounded-3xl bg-gradient-to-br from-[#F59E0B] via-[#F97316] to-[#F43F5E] p-6 text-slate-950 shadow-sm flex flex-col justify-between space-y-5">
+            <div class="space-y-1">
+                <span class="px-3 py-0.5 rounded-full bg-white/90 text-slate-900 text-[11px] font-extrabold uppercase">
+                    {{.Result.ExamID}}
+                </span>
+                <p class="text-xs font-bold text-slate-950/80 pt-3">Estimated Current Proficiency</p>
+                <p class="text-5xl font-extrabold tracking-tight text-slate-950">
+                    {{printf "%.1f" .Result.EstimatedBand}}
+                </p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white/85 backdrop-blur-xs space-y-1.5">
+                <p class="text-xs font-extrabold text-slate-900">Diagnostic Summary</p>
+                <p class="text-xs text-slate-700 leading-relaxed">{{.Result.Summary}}</p>
+            </div>
+        </div>
+
+        <!-- Weakness Radar Chart Card (Chart.js) -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm flex flex-col items-center justify-center">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2 self-start">
+                Skill Mastery Radar (%)
+            </h3>
+            <div class="w-full max-w-[260px] aspect-square">
+                <canvas id="weaknessRadarChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- GENERATE STUDY PLAN CARD -->
+    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <h3 class="text-base font-extrabold text-slate-900">🎯 Personalized Study Plan</h3>
+                <p class="text-xs text-slate-500">Sesuaikan target skor dan durasi belajar mingguanmu</p>
+            </div>
+            <a href="/exam/plan" class="text-xs font-extrabold text-amber-700 hover:underline">
+                View Active Plan →
+            </a>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Target Band / Score</label>
+                <input type="number" step="0.5" x-model="targetBand"
+                       class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm font-extrabold text-slate-900">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Duration (Weeks)</label>
+                <input type="number" min="1" max="12" x-model="weeks"
+                       class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm font-extrabold text-slate-900">
+            </div>
+        </div>
+
+        <button type="button"
+                @click="generatePlan()"
+                :disabled="generating"
+                class="w-full py-3.5 px-6 rounded-full bg-[#0B132B] hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-2">
+            <svg x-show="generating" class="animate-spin h-4 w-4 text-amber-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+            </svg>
+            <span x-text="generating ? 'Building Weekly Roadmap...' : 'Generate Study Plan →'"></span>
+        </button>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const weak = {{json .Result.WeaknessMap}} || {};
+    const ctx = document.getElementById('weaknessRadarChart');
+    if (!ctx || typeof Chart === 'undefined') return;
+
+    new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: ['Grammar', 'Vocabulary', 'Reading', 'Listening'],
+            datasets: [{
+                label: 'Mastery (%)',
+                data: [
+                    weak.grammar || 60,
+                    weak.vocabulary || 60,
+                    weak.reading || 60,
+                    weak.listening || 60
+                ],
+                backgroundColor: 'rgba(245, 158, 11, 0.22)',
+                borderColor: '#F59E0B',
+                pointBackgroundColor: '#0B132B',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            scales: {
+                r: {
+                    min: 0,
+                    max: 100,
+                    ticks: { stepSize: 25, display: false }
+                }
+            },
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+});
+</script>
+{{end}}

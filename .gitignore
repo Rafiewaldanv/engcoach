@@ -1,0 +1,17 @@
+﻿# Environment & API keys
+.env
+.env.*
+!.env.example
+
+# Go binaries & build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+/bin/
+/tmp/
+
+# IDE & OS
+.vscode/
+.DS_Store
+Thumbs.db

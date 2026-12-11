@@ -1,0 +1,27 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="flex-1 flex flex-col items-center justify-center p-6 text-center" x-data="{ ready: true }">
+    <div class="max-w-md space-y-4">
+        <span class="inline-block px-3 py-1 text-xs font-semibold tracking-wider text-indigo-700 uppercase bg-indigo-100 rounded-full">
+            IELTS &amp; TOEFL AI Prep
+        </span>
+        <h1 class="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
+            EngCoach — Coming Soon
+        </h1>
+        <p class="text-slate-600">
+            Your personal AI English conversation coach and exam writing evaluator is currently under construction.
+        </p>
+        <div class="pt-4">
+            <button 
+                hx-get="/health" 
+                hx-target="#server-status" 
+                hx-swap="innerHTML"
+                class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                Check API Status
+            </button>
+            <div id="server-status" class="mt-2 text-xs font-mono text-slate-500"></div>
+        </div>
+    </div>
+</div>
+{{end}}
