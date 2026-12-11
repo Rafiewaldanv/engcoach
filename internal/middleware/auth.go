@@ -24,7 +24,7 @@ func JWTAuth(secret string) echo.MiddlewareFunc {
 				}
 			}
 
-			isAPI := strings.HasPrefix(c.Path(), "/api/")
+			isAPI := strings.HasPrefix(c.Path(), "/api/") || strings.HasPrefix(c.Request().URL.Path, "/api/")
 
 			if tokenStr == "" {
 				if isAPI {
