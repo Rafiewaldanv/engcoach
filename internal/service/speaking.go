@@ -85,7 +85,7 @@ func (s *SpeakingService) GetSpeakingQuestionByPart(ctx context.Context, part st
 	err := s.db.QueryRow(ctx, `
         SELECT id, exam_id, task_type, difficulty, payload
         FROM questions
-        WHERE section = 'speaking' AND (task_type = $1 OR task_type ILIKE $2)
+        WHERE LOWER(section) = 'speaking' AND (task_type = $1 OR task_type ILIKE $2)
         ORDER BY random()
         LIMIT 1
     `, partNorm, "%"+partNorm+"%").Scan(&q.ID, &q.ExamID, &q.TaskType, &q.Difficulty, &q.Payload)
@@ -105,7 +105,7 @@ func (s *SpeakingService) GetSpeakingQuestionByID(ctx context.Context, id int64)
 	err := s.db.QueryRow(ctx, `
         SELECT id, exam_id, task_type, difficulty, payload
         FROM questions
-        WHERE id = $1 AND section = 'speaking'
+        WHERE id = $1 AND LOWER(section) = 'speaking'
     `, id).Scan(&q.ID, &q.ExamID, &q.TaskType, &q.Difficulty, &q.Payload)
 	if err != nil {
 		return defaultSpeakingCueCard("part2"), nil

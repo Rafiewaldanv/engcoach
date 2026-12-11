@@ -4,133 +4,209 @@
 <div class="max-w-3xl mx-auto pb-24 lg:pb-10 space-y-5"
      x-data="{
         loading: true,
+        submitting: false,
+        errorMsg: '',
         sessionId: '',
-        questions: [],
-        answers: {},
+        examId: '{{.DefaultExam}}',
+        totalQuestions: 20,
+        currentIndex: 0,
+        currentQuestion: null,
+        selectedOption: null,
+        lastFeedback: null,
+        done: false,
+        resultId: 0,
+        result: null,
+
         async init() {
+            await this.startSession();
+        },
+
+        async startSession() {
+            this.loading = true;
+            this.errorMsg = '';
+            this.done = false;
+            this.result = null;
+            this.selectedOption = null;
+            this.lastFeedback = null;
+
             try {
                 const res = await fetch('/api/exam/placement/start', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'same-origin',
-                    body: JSON.stringify({})
+                    body: JSON.stringify({ exam_id: this.examId || 'ielts_academic' })
                 });
-                if (res.ok) {
-                    const data = await res.json();
-                    this.sessionId = data.session_id || (data.data && data.data.session_id) || '';
-                    const rawList = data.questions || (data.data && data.data.questions) || data.items || [];
-                    this.questions = rawList.map((q, idx) => ({
-                        id: q.id || (idx + 1),
-                        section: q.section || q.category || 'Diagnostic Item',
-                        question: q.question || q.prompt || q.text || '',
-                        options: q.options || q.choices || [],
-                        correct_index: typeof q.correct_index === 'number' ? q.correct_index : (typeof q.answer_index === 'number' ? q.answer_index : 0),
-                        explanation: q.explanation || q.rationale || ''
-                    }));
+                const data = await res.json();
+                if (!res.ok) {
+                    this.errorMsg = data.error || 'Gagal memulai tes penempatan adaptif.';
+                    return;
                 }
+                this.sessionId = data.session_id || '';
+                this.totalQuestions = data.total_questions || 20;
+                this.currentIndex = data.current_index || 0;
+                this.currentQuestion = data.question || null;
             } catch (e) {
                 console.error('Failed to start placement test:', e);
+                this.errorMsg = 'Koneksi terputus saat menyiapkan soal adaptif.';
             } finally {
                 this.loading = false;
             }
         },
-        chooseOption(qIdx, oIdx) {
-            if (this.answers[qIdx] !== undefined) return;
-            this.answers = { ...this.answers, [qIdx]: oIdx };
-        },
-        isAnswered(qIdx) {
-            return this.answers[qIdx] !== undefined;
-        },
-        correctCount() {
-            let c = 0;
-            this.questions.forEach((item, i) => {
-                if (this.answers[i] === item.correct_index) c++;
-            });
-            return c;
-        },
-        allDone() {
-            return this.questions.length > 0 && Object.keys(this.answers).length >= this.questions.length;
-        },
-        cefrResult() {
-            const ratio = this.correctCount() / (this.questions.length || 1);
-            if (ratio >= 0.9) return 'C1 Advanced (IELTS Band 7.5 – 8.0)';
-            if (ratio >= 0.7) return 'B2 Upper-Intermediate (IELTS Band 6.5 – 7.0)';
-            if (ratio >= 0.4) return 'B1 Intermediate (IELTS Band 5.5 – 6.0)';
-            return 'A2 Pre-Intermediate (IELTS Band 5.0)';
+
+        async submitAnswer(optIdx) {
+            if (this.submitting || this.selectedOption !== null || !this.currentQuestion) return;
+            this.selectedOption = optIdx;
+            this.submitting = true;
+            this.errorMsg = '';
+
+            try {
+                const res = await fetch('/api/exam/placement/answer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        session_id: this.sessionId,
+                        index: this.currentIndex,
+                        answer: optIdx
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    this.errorMsg = data.error || 'Gagal mengirim jawaban.';
+                    this.selectedOption = null;
+                    return;
+                }
+
+                this.lastFeedback = {
+                    isCorrect: !!data.is_correct,
+                    explanation: data.explanation || ''
+                };
+
+                setTimeout(() => {
+                    if (data.done) {
+                        this.done = true;
+                        this.resultId = data.result_id || (data.result && data.result.id) || 0;
+                        this.result = data.result || null;
+                        this.currentQuestion = null;
+                    } else {
+                        this.currentIndex = data.current_index;
+                        this.currentQuestion = data.question;
+                        this.selectedOption = null;
+                        this.lastFeedback = null;
+                    }
+                    this.submitting = false;
+                }, 1100);
+            } catch (e) {
+                console.error('Submit answer error:', e);
+                this.errorMsg = 'Gagal terhubung ke server.';
+                this.selectedOption = null;
+                this.submitting = false;
+            }
         }
      }">
 
     <div class="flex items-center justify-between">
-        <a href="/profile" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700 hover:text-indigo-600">
-            ← Back to Profile
+        <a href="/exam" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700 hover:text-indigo-600">
+            &larr; Back to Exam Hub
         </a>
-        <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">Diagnostic Placement Test</span>
+        <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">Adaptive Diagnostic Placement Test</span>
     </div>
 
-    <div x-show="loading" class="rounded-3xl bg-white border border-slate-200/80 p-8 text-center text-sm font-semibold text-slate-500">
-        Initializing diagnostic placement questions...
+    <div x-show="loading" class="rounded-3xl bg-white border border-slate-200/80 p-10 text-center space-y-2 shadow-sm">
+        <p class="text-sm font-extrabold text-slate-800">Menyiapkan 20 Soal Diagnostik Adaptif dengan AI...</p>
+        <p class="text-xs text-slate-400">Tingkat kesulitan otomatis menyesuaikan jawaban Anda secara real-time</p>
     </div>
 
-    <div x-show="!loading" class="rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-7 shadow-sm space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-                <h1 class="text-xl font-extrabold text-slate-900">Calibrate Your English & IELTS Level</h1>
-                <p class="text-xs sm:text-sm text-slate-500 mt-1">Select your answer for each item to see instant feedback and your calibrated CEFR level.</p>
+    <div x-show="!loading && errorMsg" class="rounded-3xl bg-rose-50 border border-rose-200 p-6 text-center space-y-3">
+        <p class="text-sm font-extrabold text-rose-800" x-text="errorMsg"></p>
+        <button type="button" @click="startSession()"
+                class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">
+            Muat Ulang Tes
+        </button>
+    </div>
+
+    <!-- Active Question Card -->
+    <div x-show="!loading && !errorMsg && !done && currentQuestion" class="rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-7 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[10px] font-extrabold uppercase"
+                      x-text="currentQuestion ? currentQuestion.section : ''"></span>
+                <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-extrabold uppercase"
+                      x-text="currentQuestion ? ('Level: ' + currentQuestion.difficulty) : ''"></span>
             </div>
-            <span class="text-xs font-bold text-slate-400"
-                  x-text="Object.keys(answers).length + ' / ' + questions.length + ' answered'"></span>
+            <span class="text-xs font-extrabold text-indigo-700"
+                  x-text="'Soal ' + (currentIndex + 1) + ' / ' + totalQuestions"></span>
         </div>
 
-        <div class="space-y-5">
-            <template x-for="(item, qIdx) in questions" :key="item.id || qIdx">
-                <div class="space-y-2.5 pb-4 border-b border-slate-100 last:border-none">
-                    <span x-show="item.section"
-                          class="inline-block px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[10px] font-extrabold uppercase"
-                          x-text="item.section"></span>
-                    <p class="text-xs sm:text-sm font-extrabold text-slate-900" x-text="item.question"></p>
-                    <div class="space-y-1.5">
-                        <template x-for="(opt, oIdx) in item.options" :key="oIdx">
-                            <button type="button"
-                                    @click="chooseOption(qIdx, oIdx)"
-                                    :class="isAnswered(qIdx)
-                                        ? (oIdx === item.correct_index
-                                            ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
-                                            : (answers[qIdx] === oIdx
-                                                ? 'border-rose-500 bg-rose-50 text-rose-900'
-                                                : 'border-slate-200 bg-slate-50/50 text-slate-400'))
-                                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40'"
-                                    class="w-full text-left px-4 py-2.5 rounded-xl border text-xs font-semibold transition flex items-center justify-between gap-2 cursor-pointer">
-                                <span x-text="opt"></span>
-                                <span x-show="isAnswered(qIdx) && oIdx === item.correct_index"
-                                      class="text-[11px] font-extrabold text-emerald-600 shrink-0">✓ Correct</span>
-                                <span x-show="isAnswered(qIdx) && answers[qIdx] === oIdx && oIdx !== item.correct_index"
-                                      class="text-[11px] font-extrabold text-rose-600 shrink-0">✕ Incorrect</span>
-                            </button>
-                        </template>
-                    </div>
+        <!-- Progress bar -->
+        <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full bg-indigo-600 transition-all duration-300"
+                 :style="'width: ' + Math.round(((currentIndex + 1) / (totalQuestions || 1)) * 100) + '%'"></div>
+        </div>
 
-                    <div x-show="isAnswered(qIdx) && item.explanation"
-                         class="rounded-xl bg-indigo-50/70 border border-indigo-200/70 p-3 text-[11px] sm:text-xs text-slate-700 leading-relaxed">
-                        <span class="font-extrabold text-indigo-700">Explanation: </span>
-                        <span x-text="item.explanation"></span>
-                    </div>
-                </div>
+        <div x-show="currentQuestion && currentQuestion.passage"
+             class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line"
+             x-text="currentQuestion ? currentQuestion.passage : ''"></div>
+
+        <p class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug"
+           x-text="currentQuestion ? currentQuestion.question : ''"></p>
+
+        <div class="space-y-2">
+            <template x-for="(opt, oIdx) in (currentQuestion ? (currentQuestion.options || []) : [])" :key="oIdx">
+                <button type="button"
+                        @click="submitAnswer(oIdx)"
+                        :disabled="submitting || selectedOption !== null"
+                        :class="selectedOption === oIdx
+                            ? (lastFeedback
+                                ? (lastFeedback.isCorrect ? 'border-emerald-500 bg-emerald-50 text-emerald-900' : 'border-rose-500 bg-rose-50 text-rose-900')
+                                : 'border-indigo-500 bg-indigo-50 text-indigo-900')
+                            : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40'"
+                        class="w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold transition flex items-center justify-between gap-2 cursor-pointer">
+                    <span x-text="opt"></span>
+                    <span x-show="selectedOption === oIdx && lastFeedback && lastFeedback.isCorrect"
+                          class="text-xs font-extrabold text-emerald-600 shrink-0">&#10003; Benar</span>
+                    <span x-show="selectedOption === oIdx && lastFeedback && !lastFeedback.isCorrect"
+                          class="text-xs font-extrabold text-rose-600 shrink-0">&#10005; Kurang Tepat</span>
+                </button>
             </template>
         </div>
 
-        <div x-show="allDone()" class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div x-show="lastFeedback && lastFeedback.explanation"
+             class="rounded-xl bg-indigo-50/80 border border-indigo-200/80 p-3.5 text-xs text-slate-700 leading-relaxed">
+            <span class="font-extrabold text-indigo-700">Pembahasan: </span>
+            <span x-text="lastFeedback ? lastFeedback.explanation : ''"></span>
+        </div>
+    </div>
+
+    <!-- Completed Result Card -->
+    <div x-show="!loading && done && result" class="rounded-3xl bg-white border border-emerald-200 p-6 sm:p-8 shadow-sm space-y-5">
+        <div class="rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 p-6 text-white flex flex-wrap items-center justify-between gap-4">
             <div>
-                <p class="text-xs font-bold text-emerald-800"
-                   x-text="'Calibrated Level (' + correctCount() + '/' + questions.length + ' Correct)'"></p>
-                <p class="text-base font-extrabold text-emerald-950" x-text="cefrResult()"></p>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-100">Placement Test Selesai &amp; Tersimpan</p>
+                <h2 class="text-xl font-extrabold mt-0.5" x-text="'CEFR Level: ' + (result ? result.cefr_level : '')"></h2>
+                <p class="text-xs text-emerald-100 mt-1" x-text="result ? ('Skor Benar: ' + result.correct_count + ' / ' + result.total_questions + ' soal') : ''"></p>
             </div>
-            <div class="flex items-center gap-2">
-                <button type="button" @click="answers = {}"
-                        class="px-3.5 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-extrabold cursor-pointer">
-                    Retake
-                </button>
-                <a href="/exam" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">Apply to Study Plan →</a>
+            <div class="px-5 py-3 rounded-2xl bg-white/15 text-center">
+                <span class="text-3xl font-black tabular-nums" x-text="result ? Number(result.estimated_band).toFixed(1) : '0.0'"></span>
+                <span class="text-[11px] font-bold text-emerald-100 block">Estimated Band</span>
             </div>
+        </div>
+
+        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed" x-text="result ? result.summary : ''"></p>
+
+        <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+            <button type="button" @click="startSession()"
+                    class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold hover:bg-slate-200 cursor-pointer">
+                Ulangi Tes
+            </button>
+            <a x-show="resultId > 0" :href="'/exam/placement/result/' + resultId"
+               class="px-4 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold hover:bg-indigo-100">
+                Lihat Detail Diagnostik
+            </a>
+            <a href="/exam/plan"
+               class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700 shadow-xs">
+                Buka Personalized Study Plan &rarr;
+            </a>
         </div>
     </div>
 </div>
