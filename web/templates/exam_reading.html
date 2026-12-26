@@ -9,10 +9,32 @@
         pkgIdx: 0,
         answers: {},
         seconds: 0,
+        saved: '',
+        serverScore: null,
+        async saveAttempt() {
+            this.saved = '';
+            try {
+                const total = (this.current().questions || []).length;
+                const res = await fetch('/api/exam/attempts', {
+                    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ package_id: this.current().id, answers: Array.from({ length: total }, (_, i) => this.answers[i]), duration_sec: this.seconds })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+                this.serverScore = data.score;
+                this.saved = 'Skor tersimpan';
+            } catch (e) {
+                this.saved = 'Skor belum tersimpan. Cek koneksi, lalu coba lagi.';
+            }
+        },
+        scoreLabel() {
+            if (this.serverScore === null) return '...';
+            return (this.current().exam_id || '').includes('toefl') ? this.serverScore + ' / 30' : this.serverScore.toFixed(1);
+        },
         async init() {
             setInterval(() => this.seconds++, 1000);
             try {
-                const res = await fetch('/api/exam/questions?skill=reading', { credentials: 'same-origin' });
+                const res = await fetch('/api/exam/questions?skill=reading&exam=' + encodeURIComponent(new URLSearchParams(location.search).get('exam') || ''), { credentials: 'same-origin' });
                 if (res.ok) {
                     const data = await res.json();
                     this.packages = data.packages || data.items || [];
@@ -34,11 +56,13 @@
         selectPackage(idx) {
             this.pkgIdx = idx;
             this.answers = {};
+            this.serverScore = null;
             this.seconds = 0;
         },
         chooseOption(qIdx, oIdx) {
             if (this.answers[qIdx] !== undefined) return;
             this.answers = { ...this.answers, [qIdx]: oIdx };
+            if (this.allDone()) this.saveAttempt();
         },
         isAnswered(qIdx) {
             return this.answers[qIdx] !== undefined;
@@ -56,14 +80,6 @@
         allDone() {
             const total = (this.current().questions || []).length;
             return total > 0 && this.answeredCount() >= total;
-        },
-        bandScore() {
-            const total = (this.current().questions || []).length || 1;
-            const ratio = this.correctCount() / total;
-            if (ratio >= 1.0) return '8.5';
-            if (ratio >= 0.75) return '7.5';
-            if (ratio >= 0.5) return '6.5';
-            return '5.5';
         },
         formatTime() {
             const m = String(Math.floor(this.seconds / 60)).padStart(2, '0');
@@ -90,9 +106,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <span x-show="source" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold"
-                  x-text="'DB: ' + source"></span>
-            <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-bold">IELTS Academic Reading</span>
+            <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-bold" x-text="(current().exam_id || '').includes('toefl') ? 'TOEFL iBT Reading' : 'IELTS Academic Reading'"></span>
             <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold tabular-nums" x-text="'⏱ ' + formatTime()"></span>
         </div>
     </div>
@@ -168,10 +182,11 @@
                     <p class="text-xs font-bold text-emerald-800"
                        x-text="'Score: ' + correctCount() + ' / ' + (current().questions || []).length + ' correct'"></p>
                     <p class="text-base font-extrabold text-emerald-950 mt-0.5"
-                       x-text="'Estimated Reading Band: ' + bandScore()"></p>
+                       x-text="'Estimated Reading Score: ' + scoreLabel()"></p>
+                <p class="text-[11px] text-emerald-800" role="status" x-text="saved"></p>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" @click="answers = {}"
+                    <button type="button" @click="answers = {}; serverScore = null; seconds = 0"
                             class="px-3.5 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-extrabold cursor-pointer">
                         Retry
                     </button>

@@ -100,7 +100,7 @@
                     <div class="flex items-baseline justify-between mt-1">
                         <div>
                             <span class="text-[11px] font-bold uppercase text-slate-950/75">Current</span>
-                            <p class="text-2xl font-extrabold text-slate-950">{{printf "%.1f" .ExamGoal.CurrentBand}}</p>
+                            <p class="text-2xl font-extrabold text-slate-950">{{if gt .ExamGoal.CurrentBand 0.0}}{{printf "%.1f" .ExamGoal.CurrentBand}}{{else}}—{{end}}</p>
                         </div>
                         <span class="text-lg font-extrabold text-slate-950/70">→</span>
                         <div class="text-right">

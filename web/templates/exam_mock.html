@@ -4,29 +4,30 @@
 <div class="max-w-4xl mx-auto pb-24 lg:pb-10 space-y-5"
      x-data="{
         loading: true,
-        secondsLeft: 1800,
+        secondsLeft: 1200,
+        started: Date.now(),
+        parts: [],
+        result: null,
+        saved: '',
         items: [],
         answers: {},
         async init() {
-            setInterval(() => { if (this.secondsLeft > 0) this.secondsLeft--; }, 1000);
+            setInterval(() => { if (this.result || this.loading) return; if (this.secondsLeft > 0) this.secondsLeft--; else this.finish(); }, 1000);
             try {
-                const res = await fetch('/api/exam/questions?skill=all', { credentials: 'same-origin' });
+                const res = await fetch('/api/exam/questions?skill=all&exam=' + encodeURIComponent(new URLSearchParams(location.search).get('exam') || ''), { credentials: 'same-origin' });
                 if (res.ok) {
                     const data = await res.json();
                     const pkgs = data.packages || data.items || [];
-                    const combined = [];
-                    pkgs.forEach(p => {
-                        (p.questions || []).slice(0, 1).forEach(q => {
-                            combined.push({
-                                section: (p.skill || 'exam').toUpperCase() + ' · ' + p.title,
-                                context: p.passage_text,
-                                question: q.question,
-                                options: q.options,
-                                correct_index: q.correct_index,
-                                explanation: q.explanation
-                            });
-                        });
-                    });
+                    // Satu bacaan dan satu rekaman acak dari ujian yang sama.
+                    const exam = (pkgs[0] || {}).exam_id;
+                    this.parts = ['reading', 'listening'].map(skill => {
+                        const list = pkgs.filter(p => p.skill === skill && (p.exam_id === exam || pkgs.length <= 2) && (p.questions || []).length);
+                        return list[Math.floor(Math.random() * list.length)];
+                    }).filter(Boolean);
+                    const combined = this.parts.flatMap(p => p.questions.map((q, i) => ({
+                        first: i === 0, skill: p.skill, section: p.skill.toUpperCase() + ' · ' + p.title, context: p.passage_text,
+                        question: q.question, options: q.options, correct_index: q.correct_index, explanation: q.explanation
+                    })));
                     this.items = combined;
                 }
             } catch (e) {
@@ -36,11 +37,11 @@
             }
         },
         chooseOption(qIdx, oIdx) {
-            if (this.answers[qIdx] !== undefined) return;
+            if (this.result) return;
             this.answers = { ...this.answers, [qIdx]: oIdx };
         },
         isAnswered(qIdx) {
-            return this.answers[qIdx] !== undefined;
+            return this.result !== null;
         },
         score() {
             let c = 0;
@@ -48,14 +49,37 @@
             return c;
         },
         allDone() {
-            return this.items.length > 0 && Object.keys(this.answers).length >= this.items.length;
+            return this.result !== null;
         },
-        bandScore() {
-            const ratio = this.score() / (this.items.length || 1);
-            if (ratio >= 0.9) return '8.0';
-            if (ratio >= 0.75) return '7.0';
-            if (ratio >= 0.5) return '6.5';
-            return '5.5';
+        play(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-GB';
+            window.speechSynthesis.speak(u);
+        },
+        async finish() {
+            if (this.result) return;
+            this.result = {};
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            const each = Math.round((Date.now() - this.started) / 1000 / this.parts.length);
+            const scores = [];
+            let at = 0;
+            try {
+                for (const p of this.parts) {
+                    const answers = p.questions.map((_, i) => this.answers[at + i] ?? -1);
+                    at += p.questions.length;
+                    const res = await fetch('/api/exam/attempts', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ package_id: p.id, answers, duration_sec: each }) });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error);
+                    scores.push((p.skill === 'reading' ? 'Reading ' : 'Listening ') + (p.exam_id.includes('toefl') ? data.score + '/30' : data.score.toFixed(1)));
+                }
+                this.result = { label: scores.join(' · ') };
+                this.saved = 'Skor tersimpan';
+            } catch (e) {
+                this.result = { label: 'belum tersedia' };
+                this.saved = 'Skor belum tersimpan. Cek koneksi kamu.';
+            }
         },
         formatClock() {
             const m = String(Math.floor(this.secondsLeft / 60)).padStart(2, '0');
@@ -69,7 +93,7 @@
             ← Exam Prep
         </a>
         <div class="flex items-center gap-2">
-            <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-bold">Database Mock Simulation</span>
+            <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-bold">Mock Simulation</span>
             <span class="px-3 py-1 rounded-full bg-slate-900 text-amber-400 text-xs font-extrabold tabular-nums" x-text="'⏱ ' + formatClock()"></span>
         </div>
     </div>
@@ -80,16 +104,17 @@
 
     <div x-show="!loading" class="rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-7 shadow-sm space-y-6">
         <div>
-            <h1 class="text-xl font-extrabold text-slate-900">IELTS & TOEFL Combined Mini Mock Test</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Questions pulled directly from your Reading & Listening database bank.</p>
+            <h1 class="text-xl font-extrabold text-slate-900" x-text="((parts[0] || {}).exam_id || '').includes('toefl') ? 'TOEFL iBT Mini Mock Test' : 'IELTS Mini Mock Test'"></h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">One reading passage and one recording. Answers are checked when you finish or time runs out.</p>
         </div>
 
         <div class="space-y-6">
             <template x-for="(item, qIdx) in items" :key="qIdx">
                 <div class="space-y-2.5 pb-5 border-b border-slate-100 last:border-none">
-                    <span class="inline-block px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold uppercase"
+                    <span x-show="item.first" class="inline-block px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold uppercase"
                           x-text="item.section"></span>
-                    <p class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 text-xs text-slate-600 leading-relaxed"
+                    <button type="button" x-show="item.first && item.skill === 'listening'" @click="play(item.context)" class="px-5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs sm:text-sm font-extrabold transition cursor-pointer">▶ Play Recording</button>
+                    <p x-show="item.first && (item.skill === 'reading' || result)" class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line"
                        x-text="item.context"></p>
                     <p class="text-xs sm:text-sm font-extrabold text-slate-900" x-text="item.question"></p>
                     <div class="space-y-1.5">
@@ -102,7 +127,7 @@
                                             : (answers[qIdx] === oIdx
                                                 ? 'border-rose-500 bg-rose-50 text-rose-900'
                                                 : 'border-slate-200 bg-slate-50/50 text-slate-400'))
-                                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-indigo-400'"
+                                        : (answers[qIdx] === oIdx ? 'border-indigo-500 bg-indigo-50 text-indigo-900' : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-indigo-400')"
                                     class="w-full text-left px-4 py-2.5 rounded-xl border text-xs font-semibold transition flex items-center justify-between gap-2 cursor-pointer">
                                 <span x-text="opt"></span>
                                 <span x-show="isAnswered(qIdx) && oIdx === item.correct_index"
@@ -121,10 +146,14 @@
             </template>
         </div>
 
+        <button type="button" x-show="!result && items.length" @click="finish()" class="w-full py-3 rounded-xl bg-[#0B132B] hover:bg-slate-800 text-white text-sm font-extrabold cursor-pointer"
+                x-text="'Finish test (' + Object.keys(answers).length + ' / ' + items.length + ' answered)'"></button>
+
         <div x-show="allDone()" class="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <p class="text-xs font-bold text-emerald-800" x-text="'Mock Result: ' + score() + ' / ' + items.length + ' Correct'"></p>
-                <p class="text-lg font-extrabold text-emerald-950" x-text="'Overall Estimated Band: ' + bandScore()"></p>
+                <p class="text-lg font-extrabold text-emerald-950" x-text="'Estimated: ' + ((result || {}).label || '...')"></p>
+                <p class="text-[11px] text-emerald-800" role="status" x-text="saved"></p>
             </div>
             <a href="/exam" class="px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">Back to Exam Prep</a>
         </div>
