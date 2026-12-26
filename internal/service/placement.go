@@ -421,6 +421,15 @@ func (s *PlacementService) FinishPlacement(ctx context.Context, userID int64, se
 			return nil, fmt.Errorf("gagal menyimpan hasil placement: %w", err)
 		}
 		res.ID = dbID
+
+		level := "beginner"
+		switch strings.ToUpper(strings.TrimSpace(res.CEFRLevel)) {
+		case "B1", "B2":
+			level = "intermediate"
+		case "C1", "C2":
+			level = "advanced"
+		}
+		_, _ = s.db.Exec(ctx, `UPDATE users SET level = $1 WHERE id = $2`, level, userID)
 	}
 
 	// Trigger otomatis GeneratePlan setelah placement selesai

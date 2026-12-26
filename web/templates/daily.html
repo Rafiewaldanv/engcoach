@@ -59,7 +59,7 @@
                     </div>
 
                     <!-- Start Conversation Button -->
-                    <a :href="'/chat?scenario=' + encodeURIComponent(activeScenario.title)"
+                    <a :href="'/chat?scenario=' + encodeURIComponent(activeScenario.id)"
                        class="dp-hero-btn w-full sm:w-auto px-6 py-3 rounded-full bg-white hover:bg-indigo-50 text-[#3730A3] text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 shadow-md">
                         <span>Start Conversation</span>
                         <span>→</span>
@@ -217,7 +217,7 @@ function dailyPracticePage() {
             level: 'Beginner',
             duration: '10 min',
             focusBadge: 'Speaking & Grammar',
-            why: 'You often make mistakes with past tense — this scenario gives you natural practice ordering drinks and talking about yesterday.',
+            why: 'Past tense is a common difficulty for Indonesian speakers — this scenario gives you natural practice ordering drinks and talking about yesterday.',
             tags: ['Past tense focus', 'Polite requests'],
             phrases: [
                 { en: 'I ordered an iced latte yesterday.', id: 'Saya memesan es latte kemarin', note: 'Past tense' },

@@ -77,13 +77,16 @@ func (h *ProfileHandler) buildProfileData(c echo.Context) ProfilePayload {
 				WordsLearned:  lm.WordsLearned,
 			}
 		}(),
-		ExamGoal: ExamGoalSummary{
-			ExamName:    "IELTS Academic",
-			CurrentBand: 6.5,
-			TargetBand:  7.5,
-			ProgressPct: 72,
-			TargetDate:  "Target: Mar 2027",
-		},
+		ExamGoal: func() ExamGoalSummary {
+			d := h.userRepo.GetUserDashboardData(c.Request().Context(), userID)
+			return ExamGoalSummary{
+				ExamName:    d.ExamLabel,
+				CurrentBand: d.CurrentBand,
+				TargetBand:  d.TargetBand,
+				ProgressPct: d.ProgressPct,
+				TargetDate:  d.TargetDateLabel,
+			}
+		}(),
 	}
 }
 

@@ -14,6 +14,8 @@ func NewPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("gagal mem-parsing database URL: %w", err)
 	}
 
+	// Pergantian hari untuk streak mengikuti WIB, bukan UTC bawaan PostgreSQL.
+	config.ConnConfig.RuntimeParams["timezone"] = "Asia/Jakarta"
 	config.MaxConns = 10
 	config.MinConns = 2
 	config.MaxConnLifetime = time.Hour

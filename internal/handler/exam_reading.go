@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"html/template"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -40,7 +41,7 @@ func SetExamDBPool(pool *pgxpool.Pool) {
 	sharedExamPool = pool
 }
 
-func queryExamPackagesFromDB(ctx context.Context, skill string) ([]ExamQuestionPackage, string) {
+func queryExamPackagesFromDB(ctx context.Context, skill, exam string) ([]ExamQuestionPackage, string) {
 	if sharedExamPool == nil {
 		return nil, "fallback"
 	}
@@ -58,15 +59,16 @@ func queryExamPackagesFromDB(ctx context.Context, skill string) ([]ExamQuestionP
 		rows, err = sharedExamPool.Query(ctx, `
             SELECT id, exam_id, skill, title, passage_text, audio_url, questions
             FROM exam_questions
+            WHERE skill IN ('reading', 'listening') AND ($1 = '' OR exam_id = $1)
             ORDER BY id ASC
-        `)
+        `, exam)
 	} else {
 		rows, err = sharedExamPool.Query(ctx, `
             SELECT id, exam_id, skill, title, passage_text, audio_url, questions
             FROM exam_questions
-            WHERE LOWER(skill) = $1
+            WHERE LOWER(skill) = $1 AND ($2 = '' OR exam_id = $2)
             ORDER BY id ASC
-        `, strings.ToLower(skill))
+        `, strings.ToLower(skill), exam)
 	}
 	if err != nil {
 		log.Printf("[exam_bank] query exam_questions error: %v", err)
@@ -111,7 +113,7 @@ func respondExamQuestionsBySkill(c echo.Context, skill string) error {
 	ctx, cancel := context.WithTimeout(c.Request().Context(), 5*time.Second)
 	defer cancel()
 
-	packages, source := queryExamPackagesFromDB(ctx, skill)
+	packages, source := queryExamPackagesFromDB(ctx, skill, strings.TrimSpace(c.QueryParam("exam")))
 	if len(packages) == 0 {
 		packages = fallbackExamPackages(skill)
 		source = "embedded_seed"
@@ -130,6 +132,71 @@ func respondExamQuestionsBySkill(c echo.Context, skill string) error {
 // GetExamQuestions handles GET /api/exam/questions?skill=reading|listening|all
 func GetExamQuestions(c echo.Context) error {
 	return respondExamQuestionsBySkill(c, c.QueryParam("skill"))
+}
+
+type submitExamAttemptRequest struct {
+	PackageID   int64 `json:"package_id"`
+	Answers     []int `json:"answers"`
+	DurationSec int   `json:"duration_sec"`
+}
+
+// estimateExamScore memetakan rasio benar ke skala ujian: band 1-9 (IELTS) atau 0-30 (TOEFL).
+func estimateExamScore(examID string, correct, total int) float64 {
+	if total <= 0 {
+		return 0
+	}
+	ratio := float64(correct) / float64(total)
+	if strings.Contains(strings.ToLower(examID), "toefl") {
+		return math.Round(ratio * 30)
+	}
+	return math.Max(1, math.Round(ratio*9*2)/2)
+}
+
+// SubmitExamAttempt handles POST /api/exam/attempts: menilai jawaban di server lalu menyimpan skornya.
+func SubmitExamAttempt(c echo.Context) error {
+	userID := extractUserID(c)
+	if userID <= 0 {
+		return c.JSON(http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+	}
+	var req submitExamAttemptRequest
+	if err := c.Bind(&req); err != nil || req.PackageID <= 0 {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "format jawaban tidak valid"})
+	}
+	if req.DurationSec < 0 || req.DurationSec > 4*3600 {
+		req.DurationSec = 0
+	}
+
+	ctx := c.Request().Context()
+	var examID, skill string
+	var rawQuestions []byte
+	err := sharedExamPool.QueryRow(ctx, `
+        SELECT exam_id, skill, questions FROM exam_questions
+        WHERE id = $1 AND skill IN ('reading', 'listening')
+    `, req.PackageID).Scan(&examID, &skill, &rawQuestions)
+	if err != nil {
+		return c.JSON(http.StatusNotFound, map[string]string{"error": "paket soal tidak ditemukan"})
+	}
+	var questions []ExamMCQItem
+	if err := json.Unmarshal(rawQuestions, &questions); err != nil || len(questions) == 0 || len(req.Answers) != len(questions) {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "jumlah jawaban tidak sesuai jumlah soal"})
+	}
+
+	correct := 0
+	for i, q := range questions {
+		if req.Answers[i] == q.CorrectIndex {
+			correct++
+		}
+	}
+	score := estimateExamScore(examID, correct, len(questions))
+	answers, _ := json.Marshal(req.Answers)
+	if _, err := sharedExamPool.Exec(ctx, `
+        INSERT INTO attempts (user_id, exam_id, section, answer, is_correct, score, duration_sec)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `, userID, examID, skill, string(answers), correct == len(questions), score, req.DurationSec); err != nil {
+		log.Printf("[exam_bank] gagal menyimpan attempt: %v", err)
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal menyimpan skor"})
+	}
+	return c.JSON(http.StatusOK, map[string]any{"correct": correct, "total": len(questions), "score": score})
 }
 
 func buildExamPageData(c echo.Context, title string) map[string]interface{} {
@@ -192,11 +259,12 @@ func RegisterExamQuestionBank(g *echo.Group, pool *pgxpool.Pool) {
 	SetExamDBPool(pool)
 
 	g.GET("/api/exam/questions", GetExamQuestions)
+	g.POST("/api/exam/attempts", SubmitExamAttempt)
 	g.GET("/api/exam/listening/questions", GetListeningQuestions)
 
-	g.GET("/exam/reading", renderExamTemplate("exam_reading.html", "reading.html", "IELTS Reading Practice"))
-	g.GET("/exam/listening", renderExamTemplate("exam_listening.html", "listening.html", "IELTS Listening Practice"))
-	g.GET("/exam/mock", renderExamTemplate("exam_mock.html", "mock.html", "IELTS Mini Mock Test"))
+	g.GET("/exam/reading", renderExamTemplate("exam_reading.html", "reading.html", "Reading Practice — EngCoach"))
+	g.GET("/exam/listening", renderExamTemplate("exam_listening.html", "listening.html", "Listening Practice — EngCoach"))
+	g.GET("/exam/mock", renderExamTemplate("exam_mock.html", "mock.html", "Mini Mock Test — EngCoach"))
 }
 
 func fallbackExamPackages(skill string) []ExamQuestionPackage {

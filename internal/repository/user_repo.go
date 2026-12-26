@@ -315,17 +315,13 @@ func (r *UserRepository) GetUserLiveMetrics(ctx context.Context, userID int64) U
 	}
 
 	var totalSec int64
-	var attemptCount int
 	_ = r.db.QueryRow(ctx, `
-        SELECT COALESCE(SUM(duration_sec), 0), COUNT(*)
+        SELECT COALESCE(SUM(duration_sec), 0)
         FROM attempts
         WHERE user_id = $1
-    `, userID).Scan(&totalSec, &attemptCount)
+    `, userID).Scan(&totalSec)
 
 	hours := float64(totalSec) / 3600.0
-	if hours < 0.1 && attemptCount > 0 {
-		hours = float64(attemptCount) * 0.15
-	}
 	tenths := int(hours*10 + 0.5)
 	whole := tenths / 10
 	frac := tenths % 10
@@ -456,6 +452,10 @@ func (r *UserRepository) GetUserDashboardData(ctx context.Context, userID int64)
           AND day >= date_trunc('week', CURRENT_DATE)::date
           AND day < (date_trunc('week', CURRENT_DATE) + INTERVAL '7 days')::date
           AND (completed = TRUE OR exchanges > 0)
+        UNION
+        SELECT EXTRACT(ISODOW FROM created_at)::int
+        FROM attempts
+        WHERE user_id = $1 AND created_at >= date_trunc('week', CURRENT_DATE)
     `, userID)
 	if err == nil {
 		defer rows.Close()

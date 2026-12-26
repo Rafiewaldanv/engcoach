@@ -563,7 +563,7 @@ func main() {
             EXECUTE format('ALTER TABLE public.questions DROP CONSTRAINT IF EXISTS %I', r.conname);
         END LOOP;
     END $$;
-    ALTER TABLE public.questions ADD CONSTRAINT questions_task_type_check CHECK (task_type IN ('task_1', 'task_2', 'essay', 'mcq', 'tfng', 'matching', 'fill_blank', 'speaking_part1', 'speaking_part2', 'speaking_part3'));
+    ALTER TABLE public.questions ADD CONSTRAINT questions_task_type_check CHECK (task_type IN ('task_1', 'task_2', 'essay', 'mcq', 'tfng', 'matching', 'fill_blank', 'speaking_part1', 'speaking_part2', 'speaking_part3', 'part1', 'part2', 'part3', 'academic_discussion'));
     `
 	_, _ = db.ExecContext(ctx, dropConstraintSQL)
 

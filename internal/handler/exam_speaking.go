@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"net/http"
 	"strconv"
@@ -53,6 +54,7 @@ type mcpContentItem struct {
 }
 
 type SpeakingCueCard struct {
+	QuestionID   int64    `json:"question_id,omitempty"`
 	ID           string   `json:"id"`
 	Part         string   `json:"part"`
 	Category     string   `json:"category"`
@@ -414,25 +416,71 @@ func fetchYoushowCueCards(ctx context.Context) ([]SpeakingCueCard, error) {
 	return nil, fmt.Errorf("unable to parse cue cards from YoushowIELTS MCP payload")
 }
 
+// localSpeakingCueCards memuat kartu dari bank soal sendiri, supaya latihan tetap jalan saat API pihak ketiga mati.
+func localSpeakingCueCards(ctx context.Context) []SpeakingCueCard {
+	cards := []SpeakingCueCard{}
+	if sharedExamPool == nil {
+		return cards
+	}
+	rows, err := sharedExamPool.Query(ctx, `
+        SELECT id, task_type, payload FROM questions
+        WHERE LOWER(section) = 'speaking'
+        ORDER BY CASE task_type WHEN 'part2' THEN 0 WHEN 'part1' THEN 1 ELSE 2 END, id
+    `)
+	if err != nil {
+		log.Printf("[speaking] query kartu lokal gagal: %v", err)
+		return cards
+	}
+	defer rows.Close()
+	labels := map[string]string{"part1": "Part 1", "part2": "Part 2", "part3": "Part 3"}
+	for rows.Next() {
+		var id int64
+		var taskType string
+		var payload []byte
+		if err := rows.Scan(&id, &taskType, &payload); err != nil {
+			continue
+		}
+		var p struct {
+			Title        string   `json:"title"`
+			Prompt       string   `json:"prompt"`
+			BulletPoints []string `json:"bullet_points"`
+		}
+		if json.Unmarshal(payload, &p) != nil || p.Title == "" {
+			continue
+		}
+		part := labels[taskType]
+		if part == "" {
+			part = "Part 2"
+		}
+		cards = append(cards, SpeakingCueCard{
+			QuestionID: id, ID: fmt.Sprintf("local_%d", id), Part: part, Category: "IELTS " + part,
+			Title: p.Title, Prompt: p.Prompt, BulletPoints: p.BulletPoints,
+		})
+	}
+	return cards
+}
+
 // GetSpeakingCueCards handles GET /api/exam/speaking/cue-cards
 func GetSpeakingCueCards(c echo.Context) error {
-	ctx, cancel := context.WithTimeout(c.Request().Context(), 15*time.Second)
+	local := localSpeakingCueCards(c.Request().Context())
+	ctx, cancel := context.WithTimeout(c.Request().Context(), 4*time.Second)
 	defer cancel()
 
 	cards, err := fetchYoushowCueCards(ctx)
-	if err != nil {
+	cards = append(local, cards...)
+	if len(cards) == 0 {
 		return c.JSON(http.StatusBadGateway, map[string]interface{}{
 			"status":    "error",
 			"source":    "youshowielts_mcp",
 			"message":   "Gagal mengambil cue cards dari YoushowIELTS MCP API",
-			"detail":    err.Error(),
+			"detail":    fmt.Sprint(err),
 			"cue_cards": []SpeakingCueCard{},
 		})
 	}
 
 	return c.JSON(http.StatusOK, map[string]interface{}{
 		"status":    "ok",
-		"source":    "youshowielts_mcp (en)",
+		"source":    "engcoach + youshowielts_mcp (en)",
 		"count":     len(cards),
 		"cue_cards": cards,
 	})

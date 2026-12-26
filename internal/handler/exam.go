@@ -54,8 +54,14 @@ func (h *ExamHandler) GetProgress(c echo.Context) error {
 		})
 	}
 
+	activity, err := h.repo.GetExamActivity(c.Request().Context(), userID, examID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memuat aktivitas ujian"})
+	}
+
 	return c.JSON(http.StatusOK, map[string]any{
 		"exam_id":  examID,
 		"progress": progress,
+		"activity": activity,
 	})
 }

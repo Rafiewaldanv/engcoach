@@ -177,13 +177,13 @@ func (s *SpeakingService) ScoreSpeakingWithQuestion(
 	fb.DurationSec = durationSec
 	fb.WordCount = wordCount
 
-	if s.db != nil && userID > 0 && questionID > 0 {
+	if s.db != nil && userID > 0 {
 		fbBytes, _ := json.Marshal(fb)
 		isPass := fb.Band >= 6.5
 		_, _ = s.db.Exec(ctx, `
-            INSERT INTO attempts (user_id, question_id, section, answer, is_correct, score, feedback, duration_sec)
-            VALUES ($1, $2, 'speaking', $3, $4, $5, $6::jsonb, $7)
-        `, userID, questionID, trimmed, isPass, fb.Band, string(fbBytes), durationSec)
+            INSERT INTO attempts (user_id, question_id, section, answer, is_correct, score, feedback, duration_sec, exam_id)
+            VALUES ($1, NULLIF($2, 0::bigint), 'speaking', $3, $4, $5, $6::jsonb, $7, COALESCE(NULLIF($8, ''), 'ielts_academic'))
+        `, userID, questionID, trimmed, isPass, fb.Band, string(fbBytes), durationSec, examID)
 	}
 
 	return &fb, nil
