@@ -33,6 +33,8 @@ func NewTemplateRenderer() *TemplateRenderer {
 		"index.html",
 		"login.html",
 		"register.html",
+		"forgot.html",
+		"reset.html",
 		"dashboard.html",
 		"chat.html",
 		"daily.html",
@@ -62,6 +64,7 @@ func NewTemplateRenderer() *TemplateRenderer {
 				Funcs(handler.TemplateFuncMap()).
 				ParseFiles(
 					"web/templates/layout.html",
+					"web/templates/auth_parts.html",
 					"web/templates/exam_speaking_result.html",
 					"web/templates/exam_writing_result.html",
 					"web/templates/"+page,
@@ -97,6 +100,11 @@ func main() {
 	jwtSecret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
 	if len(jwtSecret) < 32 || jwtSecret == "dev-secret-key-change-in-prod" || jwtSecret == "super-secret-jwt-key-change-in-production" {
 		log.Fatal("JWT_SECRET wajib diisi minimal 32 karakter acak yang kuat (jangan gunakan nilai default)")
+	}
+
+	appURL := strings.TrimRight(strings.TrimSpace(os.Getenv("APP_URL")), "/")
+	if appURL == "" {
+		appURL = "http://localhost:" + port
 	}
 
 	ctx := context.Background()
@@ -140,7 +148,17 @@ func main() {
 	authHandler := &handler.AuthHandler{
 		DB:        dbPool,
 		JWTSecret: jwtSecret,
+		AppURL:    appURL,
+		Dev:       os.Getenv("APP_ENV") == "development",
+		Mailer:    service.NewMailer(),
+		Google: handler.GoogleOAuth{
+			ClientID:     strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
+			ClientSecret: strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")),
+		},
 	}
+	jwtAuth := authmw.JWTAuth(jwtSecret, func(ctx context.Context, userID int64, issuedAt time.Time) (bool, error) {
+		return repository.SessionValid(ctx, dbPool, userID, issuedAt)
+	})
 	pageHandler := &handler.PageHandler{
 		DB: dbPool,
 	}
@@ -170,16 +188,10 @@ func main() {
 			"Title": "EngCoach — AI English & Exam Prep",
 		})
 	})
-	e.GET("/login", func(c echo.Context) error {
-		return c.Render(http.StatusOK, "login.html", map[string]interface{}{
-			"Title": "Masuk — EngCoach",
-		})
-	})
-	e.GET("/register", func(c echo.Context) error {
-		return c.Render(http.StatusOK, "register.html", map[string]interface{}{
-			"Title": "Daftar — EngCoach",
-		})
-	})
+	e.GET("/login", authHandler.AuthPage("login.html", "Masuk — EngCoach"))
+	e.GET("/register", authHandler.AuthPage("register.html", "Daftar — EngCoach"))
+	e.GET("/forgot", authHandler.AuthPage("forgot.html", "Lupa password — EngCoach"))
+	e.GET("/reset", authHandler.AuthPage("reset.html", "Password baru — EngCoach"))
 
 	// Health Check
 	e.GET("/health", func(c echo.Context) error {
@@ -202,11 +214,15 @@ func main() {
 	authRateLimit := authmw.RateLimit(10, time.Minute)
 	authGroup.POST("/register", authHandler.Register, authRateLimit)
 	authGroup.POST("/login", authHandler.Login, authRateLimit)
+	authGroup.POST("/forgot", authHandler.Forgot, authRateLimit)
+	authGroup.POST("/reset", authHandler.Reset, authRateLimit)
+	e.GET("/auth/google", authHandler.GoogleStart, authRateLimit)
+	e.GET("/auth/google/callback", authHandler.GoogleCallback, authRateLimit)
 	authGroup.POST("/logout", authHandler.Logout)
-	authGroup.GET("/me", authHandler.Me, authmw.JWTAuth(jwtSecret))
+	authGroup.GET("/me", authHandler.Me, jwtAuth)
 
 	// Protected App Pages & API Routes (wajib JWTAuth)
-	protected := e.Group("", authmw.JWTAuth(jwtSecret))
+	protected := e.Group("", jwtAuth)
 	aiRateLimit := authmw.RateLimit(20, time.Minute)
 
 	// Core Pages

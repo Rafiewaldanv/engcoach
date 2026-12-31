@@ -1,14 +1,19 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/username/engcoach/internal/service"
 )
 
-func JWTAuth(secret string) echo.MiddlewareFunc {
+// SessionCheck melaporkan apakah sesi pengguna yang dibuat pada issuedAt masih berlaku.
+type SessionCheck func(ctx context.Context, userID int64, issuedAt time.Time) (bool, error)
+
+func JWTAuth(secret string, sessionValid SessionCheck) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			var tokenStr string
@@ -35,8 +40,14 @@ func JWTAuth(secret string) echo.MiddlewareFunc {
 				return c.Redirect(http.StatusFound, "/login")
 			}
 
-			userID, err := service.ParseJWT(tokenStr, secret)
-			if err != nil {
+			userID, issuedAt, err := service.ParseJWT(tokenStr, secret)
+			valid := err == nil
+			if valid {
+				if valid, err = sessionValid(c.Request().Context(), userID, issuedAt); err != nil {
+					return echo.NewHTTPError(http.StatusServiceUnavailable, "server sedang bermasalah, coba lagi").SetInternal(err)
+				}
+			}
+			if !valid {
 				if isAPI {
 					return c.JSON(http.StatusUnauthorized, map[string]string{
 						"error": "unauthorized: token tidak valid atau kedaluwarsa",

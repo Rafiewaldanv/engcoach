@@ -52,8 +52,8 @@ func GenerateJWT(userID int64, email, secret string) (string, error) {
 	return signed, nil
 }
 
-// ParseJWT memvalidasi token JWT dan mengembalikan user_id
-func ParseJWT(tokenStr, secret string) (int64, error) {
+// ParseJWT memvalidasi token JWT dan mengembalikan user_id beserta waktu pembuatannya
+func ParseJWT(tokenStr, secret string) (int64, time.Time, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &JWTClaims{}, func(t *jwt.Token) (interface{}, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("metode signing tidak valid: %v", t.Header["alg"])
@@ -61,13 +61,13 @@ func ParseJWT(tokenStr, secret string) (int64, error) {
 		return []byte(secret), nil
 	})
 	if err != nil {
-		return 0, ErrInvalidToken
+		return 0, time.Time{}, ErrInvalidToken
 	}
 
 	claims, ok := token.Claims.(*JWTClaims)
-	if !ok || !token.Valid || claims.UserID == 0 {
-		return 0, ErrInvalidToken
+	if !ok || !token.Valid || claims.UserID == 0 || claims.IssuedAt == nil {
+		return 0, time.Time{}, ErrInvalidToken
 	}
 
-	return claims.UserID, nil
+	return claims.UserID, claims.IssuedAt.Time, nil
 }

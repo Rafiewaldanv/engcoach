@@ -4,6 +4,7 @@
 <div class="space-y-6" x-data="{
     streak: {{if .Dash}}{{.Dash.Streak}}{{else}}0{{end}},
     correctionsToday: {{if .Dash}}{{.Dash.CorrectionsToday}}{{else}}0{{end}},
+    googleLinked: false,
     topMistake: '',
     newWords: {{if .Dash}}{{.Dash.WordsLearned}}{{else}}0{{end}},
     bandEstimate: {{if .Dash}}{{printf "%q" .Dash.CurrentBandStr}}{{else}}'—'{{end}},
@@ -25,6 +26,10 @@
         return this.weekDays.filter(d => d.done).length;
     },
     async init() {
+        if (new URLSearchParams(location.search).get('google') === 'linked') {
+            history.replaceState(null, '', '/dashboard');
+            this.googleLinked = true;
+        }
         try {
             const [dailyRes, dictRes] = await Promise.all([
                 fetch('/api/daily/today', { credentials: 'same-origin' }),
@@ -58,6 +63,10 @@
         } catch (_) {}
     }
 }">
+
+    <div x-show="googleLinked" style="display:none" role="status" class="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
+        Akunmu sekarang tersambung ke Google. Demi keamanan, password lama dimatikan. Kalau masih ingin memakai password, buat yang baru lewat <a href="/forgot" class="font-semibold text-[#3B38D0] underline">Lupa password</a>.
+    </div>
 
     <!-- ROW 1: HERO CARD (8 cols) + WEEKLY PROGRESS & STREAK CARD (4 cols) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">

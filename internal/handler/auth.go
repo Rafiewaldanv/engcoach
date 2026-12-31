@@ -17,6 +17,10 @@ import (
 type AuthHandler struct {
 	DB        *pgxpool.Pool
 	JWTSecret string
+	AppURL    string // alamat tetap untuk tautan email dan Google, bukan dari header Host
+	Dev       bool
+	Mailer    *service.Mailer
+	Google    GoogleOAuth
 }
 
 type authRequest struct {
@@ -62,15 +66,15 @@ func (h *AuthHandler) Register(c echo.Context) error {
 
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 
-	if _, err := mail.ParseAddress(req.Email); err != nil {
+	if addr, err := mail.ParseAddress(req.Email); err != nil || addr.Address != req.Email {
 		return c.JSON(http.StatusBadRequest, map[string]string{
 			"error": "format email tidak valid",
 		})
 	}
 
-	if len(req.Password) < 8 {
+	if msg := checkPassword(req.Password); msg != "" {
 		return c.JSON(http.StatusBadRequest, map[string]string{
-			"error": "password minimal harus 8 karakter",
+			"error": msg,
 		})
 	}
 

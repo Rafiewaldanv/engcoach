@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -19,7 +20,8 @@ func TestJWTAuthMissingAndValid(t *testing.T) {
 	c := e.NewContext(req, rec)
 	c.SetPath("/api/exam/progress")
 
-	mw := JWTAuth(secret)
+	valid := true
+	mw := JWTAuth(secret, func(context.Context, int64, time.Time) (bool, error) { return valid, nil })
 	err := mw(func(c echo.Context) error {
 		return c.NoContent(http.StatusOK)
 	})(c)
@@ -51,6 +53,14 @@ func TestJWTAuthMissingAndValid(t *testing.T) {
 	}
 	if rec2.Code != http.StatusOK || capturedID != 42 {
 		t.Fatalf("expected 200 and user_id=42, got status=%d user_id=%d", rec2.Code, capturedID)
+	}
+
+	valid = false
+	rec3 := httptest.NewRecorder()
+	c3 := e.NewContext(req2, rec3)
+	c3.SetPath("/api/exam/progress")
+	if err := mw(func(c echo.Context) error { return c.NoContent(http.StatusOK) })(c3); err != nil || rec3.Code != http.StatusUnauthorized {
+		t.Fatalf("sesi yang dicabut harus 401, dapat %d (%v)", rec3.Code, err)
 	}
 }
 
