@@ -65,7 +65,7 @@ func (h *AuthHandler) Forgot(c echo.Context) error {
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	// Di latar belakang, supaya lama respons tidak membocorkan apakah email terdaftar.
 	go h.sendReset(email)
-	return c.JSON(http.StatusOK, map[string]bool{"ok": true})
+	return c.JSON(http.StatusOK, map[string]bool{"ok": true, "emailed": h.Mailer != nil})
 }
 
 func (h *AuthHandler) sendReset(email string) {

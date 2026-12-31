@@ -17,7 +17,7 @@
     };
 
     window.authPage = (mode) => ({
-        loading: false, error: '', sent: false, done: false, show: false, emails: load(), token: '',
+        loading: false, error: '', sent: false, emailed: true, done: false, show: false, emails: load(), token: '',
 
         init() {
             if (mode === 'reset') {
@@ -60,7 +60,7 @@
                     this.error = data.error || 'Permintaan gagal. Coba lagi.';
                     return;
                 }
-                if (mode === 'forgot') { this.sent = true; return; }
+                if (mode === 'forgot') { this.emailed = data.emailed; this.sent = true; return; }
                 const owner = data.email || email;
                 this.remember(owner);
                 if (window.PasswordCredential) {

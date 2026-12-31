@@ -17,8 +17,9 @@
             <button type="submit" :disabled="loading" class="w-full min-h-[44px] px-4 text-sm font-semibold text-white bg-[#3B38D0] rounded-lg hover:bg-indigo-800 disabled:opacity-60 transition-colors" x-text="loading ? 'Sedang mengirim' : 'Kirim tautan'">Kirim tautan</button>
         </form>
         <div x-show="sent" style="display:none" role="status" class="space-y-2 text-sm text-slate-700">
-            <p class="font-semibold text-slate-900">Periksa email kamu</p>
-            <p>Kalau email itu terdaftar, tautannya segera sampai dan berlaku 30 menit. Lihat juga folder spam. Belum ada setelah satu menit? Muat ulang halaman ini dan kirim lagi.</p>
+            <p class="font-semibold text-slate-900" x-text="emailed ? 'Periksa email kamu' : 'Email tidak dikirim'"></p>
+            <p x-show="!emailed">Pengiriman email belum diatur. Isi SMTP_USER dan SMTP_PASSWORD di file .env, lalu nyalakan ulang app. Untuk sekarang, tautannya ada di jendela server.</p>
+            <p x-show="emailed">Kalau email itu terdaftar, tautannya segera sampai dan berlaku 30 menit. Lihat juga folder spam. Belum ada setelah satu menit? Muat ulang halaman ini dan kirim lagi.</p>
         </div>
 
         <p class="text-center text-sm text-slate-600"><a href="/login" class="font-semibold text-[#3B38D0] hover:underline">Kembali ke halaman masuk</a></p>
