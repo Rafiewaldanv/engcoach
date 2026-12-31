@@ -1,41 +1,41 @@
 {{define "writing_result_panel"}}
 <div x-show="result !== null" x-transition class="space-y-6 pb-8">
     <!-- TOP SUMMARY CARD WITH CIRCULAR BAND BADGE -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-sm flex flex-col sm:flex-row items-center gap-6">
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-7 flex flex-col sm:flex-row items-center gap-6">
         <!-- Circular Band Badge -->
         <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
             <svg class="w-32 h-32 -rotate-90" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="42" fill="none" stroke="#FEF3C7" stroke-width="10"/>
-                <circle cx="50" cy="50" r="42" fill="none" stroke="#F59E0B" stroke-width="10"
+                <circle cx="50" cy="50" r="42" fill="none" stroke="rgb(148 163 184 / .25)" stroke-width="10"/>
+                <circle cx="50" cy="50" r="42" fill="none" stroke="#3B38D0" stroke-width="10"
                         stroke-linecap="round"
                         :stroke-dasharray="263.9"
                         :stroke-dashoffset="263.9 - (263.9 * Math.min(1, (result?.band || 0) / maxScale))"/>
             </svg>
             <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700"
-                      x-text="isToefl ? 'SCORE' : 'BAND'"></span>
-                <span class="text-3xl font-extrabold text-slate-950 leading-none mt-0.5"
+                <span class="text-xs font-semibold text-slate-700"
+                      x-text="isToefl ? 'Skor' : 'Band'"></span>
+                <span class="text-3xl font-semibold text-slate-950 leading-none mt-0.5"
                       x-text="Number(result?.band || 0).toFixed(1)"></span>
-                <span class="text-[10px] font-semibold text-slate-400 mt-1"
-                      x-text="'out of ' + maxScale.toFixed(1)"></span>
+                <span class="text-xs font-semibold text-slate-400 mt-1"
+                      x-text="'dari ' + maxScale.toFixed(1)"></span>
             </div>
         </div>
 
         <!-- Strengths & Meta -->
         <div class="flex-1 space-y-3 text-center sm:text-left">
             <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <span class="px-3 py-1 rounded-full bg-[#E6F7EE] text-emerald-700 text-xs font-extrabold">
-                    ✓ Evaluated by AI Examiner
+                <span class="px-3 py-1 rounded-full bg-[#E6F7EE] text-emerald-700 text-xs font-semibold">
+                    Dinilai oleh AI
                 </span>
-                <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold"
-                      x-text="(result?.word_count || 0) + ' words'"></span>
+                <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold"
+                      x-text="(result?.word_count || 0) + ' kata'"></span>
             </div>
 
-            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Key Strengths</h3>
+            <h3 class="text-lg sm:text-xl font-semibold text-slate-900">Yang sudah bagus</h3>
             <ul class="space-y-1.5 text-xs text-slate-600">
                 <template x-for="(st, idx) in (result?.strengths || [])" :key="idx">
                     <li class="flex items-start gap-2">
-                        <span class="text-emerald-600 font-bold mt-0.5">●</span>
+                        <span class="text-emerald-600 font-semibold mt-0.5">●</span>
                         <span x-text="st"></span>
                     </li>
                 </template>
@@ -46,11 +46,11 @@
     <!-- 4 CRITERIA CARDS -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <template x-for="crit in criteriaCards" :key="crit.key">
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-2.5">
-                <p class="text-xs font-bold text-slate-500" x-text="crit.label"></p>
-                <p class="text-2xl font-extrabold text-slate-900" x-text="Number(crit.score).toFixed(1)"></p>
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2.5">
+                <p class="text-xs font-semibold text-slate-500" x-text="crit.label"></p>
+                <p class="text-2xl font-semibold text-slate-900" x-text="Number(crit.score).toFixed(1)"></p>
                 <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                    <div class="h-full rounded-full bg-[#F59E0B] transition-all duration-500"
+                    <div class="h-full rounded-full bg-[#3B38D0] transition-all duration-500"
                          :style="'width:' + Math.min(100, Math.round((crit.score / maxScale) * 100)) + '%'"></div>
                 </div>
             </div>
@@ -58,20 +58,20 @@
     </div>
 
     <!-- TOP IMPROVEMENTS LIST -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
-        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
-            <span>🎯</span>
-            <span>Top Improvements</span>
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-4">
+        <h3 class="text-sm sm:text-base font-semibold text-slate-900 flex items-center gap-2">
+            <i class="ic ic-target"></i>
+            <span>Yang perlu diperbaiki</span>
         </h3>
 
         <div class="space-y-3">
             <template x-for="(imp, idx) in (result?.improvements || [])" :key="idx">
                 <div class="p-4 rounded-2xl bg-[#FAFAFC] border border-slate-200/70 space-y-2">
-                    <p class="text-xs font-extrabold text-rose-600" x-text="'Issue: ' + imp.issue"></p>
+                    <p class="text-xs font-semibold text-rose-600" x-text="imp.issue"></p>
                     <p x-show="imp.snippet"
-                       class="text-xs italic text-slate-500 bg-white px-3 py-2 rounded-xl border border-slate-100"
+                       class="text-xs text-slate-500 bg-white px-3 py-2 rounded-lg border border-slate-100"
                        x-text="'“' + imp.snippet + '”'"></p>
-                    <p class="text-xs font-semibold text-emerald-700" x-text="'Fix: ' + imp.fix"></p>
+                    <p class="text-xs font-semibold text-emerald-700" x-text="'Perbaikan: ' + imp.fix"></p>
                 </div>
             </template>
         </div>
@@ -79,34 +79,34 @@
 
     <!-- VOCABULARY UPGRADES -->
     <div x-show="(result?.vocab_upgrades || []).length > 0"
-         class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-3">
-        <h3 class="text-sm font-extrabold text-slate-900">✨ Lexical &amp; Vocabulary Upgrades</h3>
+         class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-3">
+        <h3 class="text-sm font-semibold text-slate-900">Pilihan kata yang lebih kuat</h3>
         <div class="flex flex-wrap gap-2">
             <template x-for="(v, idx) in (result?.vocab_upgrades || [])" :key="idx">
-                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FEF3C7]/70 border border-amber-200 text-xs">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100/70 border border-slate-200 text-xs">
                     <span class="line-through text-slate-500" x-text="v.from"></span>
-                    <span class="text-amber-700 font-bold">→</span>
-                    <span class="font-extrabold text-slate-900" x-text="v.to"></span>
+                    <span class="text-slate-700 font-semibold">→</span>
+                    <span class="font-semibold text-slate-900" x-text="v.to"></span>
                 </div>
             </template>
         </div>
     </div>
 
     <!-- SAMPLE REWRITE EXPANDABLE -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-3" x-data="{ openRewrite: false }">
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-3" x-data="{ openRewrite: false }">
         <button type="button"
                 @click="openRewrite = !openRewrite"
                 class="w-full flex items-center justify-between text-left">
-            <span class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                <span>📝</span>
-                <span>Sample High-Band Paragraph Rewrite</span>
+            <span class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                <i class="ic ic-file"></i>
+                <span>Contoh paragraf yang lebih baik</span>
             </span>
-            <span class="px-3 py-1 rounded-full bg-slate-100 text-xs font-bold text-slate-700"
-                  x-text="openRewrite ? 'Hide ▲' : 'Expand ▼'"></span>
+            <span class="px-3 py-1 rounded-full bg-slate-100 text-xs font-semibold text-slate-700"
+                  x-text="openRewrite ? 'Sembunyikan' : 'Tampilkan'"></span>
         </button>
 
         <div x-show="openRewrite" x-transition
-             class="p-4 rounded-2xl bg-[#FFFBEB] border border-amber-200/80 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line"
+             class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 leading-relaxed whitespace-pre-line"
              x-text="result?.corrected_snippet"></div>
     </div>
 
@@ -114,18 +114,18 @@
     <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
         <button type="button"
                 @click="showHistoryModal = true"
-                class="px-5 py-2.5 rounded-full bg-white border border-slate-200 hover:border-amber-300 text-slate-800 text-xs font-extrabold shadow-2xs transition">
-            📜 View Past Attempts ({{len .Attempts}})
+                class="px-5 py-2.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-slate-800 text-xs font-semibold transition">
+            Percobaan sebelumnya ({{len .Attempts}})
         </button>
 
         <div class="flex items-center gap-2.5">
             <button type="button"
                     @click="result = null"
-                    class="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition">
-                ✏️ Revise This Essay
+                    class="px-5 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+                Revisi esai ini
             </button>
             <a href="/exam/writing"
-               class="px-5 py-2.5 rounded-full bg-[#0B132B] hover:bg-slate-800 text-white text-xs font-extrabold transition">
+               class="px-5 py-2.5 rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white text-xs font-semibold transition">
                 Try Another Prompt →
             </a>
         </div>

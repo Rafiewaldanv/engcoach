@@ -101,7 +101,7 @@ func (h *ProfileHandler) ShowProfilePage(c echo.Context) error {
 	}
 
 	return c.Render(http.StatusOK, "profile.html", map[string]any{
-		"Title":       "Profile & Settings — EngCoach",
+		"Title":       "Profil — EngCoach",
 		"UserInitial": initial,
 		"UserName":    payload.User.Name,
 		"UserAvatar":  payload.User.AvatarURL,

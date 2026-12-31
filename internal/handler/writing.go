@@ -19,23 +19,14 @@ func NewWritingHandler(svc *service.WritingService) *WritingHandler {
 
 // GET /exam/writing (protected)
 func (h *WritingHandler) ListWritingPage(c echo.Context) error {
-	email, _ := c.Get("email").(string)
-	initial := "U"
-	if len(email) > 0 {
-		initial = strings.ToUpper(email[:1])
-	}
-
 	questions, err := h.svc.ListWritingQuestions(c.Request().Context())
 	if err != nil {
 		return c.String(http.StatusInternalServerError, "Gagal memuat daftar soal writing.")
 	}
 
-	return c.Render(http.StatusOK, "exam_writing_list.html", map[string]any{
-		"Title":       "Writing Lab — EngCoach",
-		"UserInitial": initial,
-		"CurrentPath": "/exam",
-		"Questions":   questions,
-	})
+	data := buildExamPageData(c, "Writing Lab — EngCoach")
+	data["Questions"] = questions
+	return c.Render(http.StatusOK, "exam_writing_list.html", data)
 }
 
 // GET /exam/writing/:id (protected)
@@ -46,12 +37,6 @@ func (h *WritingHandler) ShowWritingEditor(c echo.Context) error {
 	}
 
 	userID, _ := c.Get("user_id").(int64)
-	email, _ := c.Get("email").(string)
-	initial := "U"
-	if len(email) > 0 {
-		initial = strings.ToUpper(email[:1])
-	}
-
 	ctx := c.Request().Context()
 	question, err := h.svc.GetWritingQuestion(ctx, id)
 	if err != nil {
@@ -60,13 +45,10 @@ func (h *WritingHandler) ShowWritingEditor(c echo.Context) error {
 
 	attempts, _ := h.svc.ListUserAttempts(ctx, userID, id)
 
-	return c.Render(http.StatusOK, "exam_writing.html", map[string]any{
-		"Title":       question.Title + " — EngCoach",
-		"UserInitial": initial,
-		"CurrentPath": "/exam",
-		"Question":    question,
-		"Attempts":    attempts,
-	})
+	data := buildExamPageData(c, question.Title + " — EngCoach")
+	data["Question"] = question
+	data["Attempts"] = attempts
+	return c.Render(http.StatusOK, "exam_writing.html", data)
 }
 
 type submitWritingRequest struct {

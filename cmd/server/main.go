@@ -185,7 +185,7 @@ func main() {
 	// Public Frontend Routes
 	e.GET("/", func(c echo.Context) error {
 		return c.Render(http.StatusOK, "index.html", map[string]interface{}{
-			"Title": "EngCoach — AI English & Exam Prep",
+			"Title": "EngCoach — Latihan bahasa Inggris",
 		})
 	})
 	e.GET("/login", authHandler.AuthPage("login.html", "Masuk — EngCoach"))

@@ -56,6 +56,29 @@ func TestParseGoogleIDToken(t *testing.T) {
 	}
 }
 
+func TestIsLocalRequest(t *testing.T) {
+	cases := []struct {
+		remote, host, forwarded string
+		want                    bool
+	}{
+		{"127.0.0.1:5000", "localhost:8090", "", true},
+		{"[::1]:5000", "localhost:8090", "", true},
+		{"192.168.1.9:5000", "localhost:8090", "", false},
+		{"127.0.0.1:5000", "app.contoh.test", "", false},
+		{"127.0.0.1:5000", "localhost:8090", "203.0.113.7", false},
+	}
+	for _, tc := range cases {
+		r := httptest.NewRequest(http.MethodPost, "/api/auth/forgot", nil)
+		r.RemoteAddr, r.Host = tc.remote, tc.host
+		if tc.forwarded != "" {
+			r.Header.Set("X-Forwarded-For", tc.forwarded)
+		}
+		if got := isLocalRequest(r); got != tc.want {
+			t.Errorf("%+v: dapat %v", tc, got)
+		}
+	}
+}
+
 // Butuh database kosong khusus uji: TEST_DATABASE_URL=postgres://.../engcoach_test
 func TestAccountAccess(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")

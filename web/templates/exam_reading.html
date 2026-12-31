@@ -91,42 +91,42 @@
     <!-- Top Navigation & Package Selector -->
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
-            <a href="/exam" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700 hover:text-indigo-600">
-                &larr; Exam Prep
+            <a href="/exam" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:text-indigo-600">
+                <i class="ic ic-back"></i> Ujian
             </a>
-            <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-lg">
                 <template x-for="(pkg, idx) in packages" :key="pkg.id || idx">
                     <button type="button"
                             @click="selectPackage(idx)"
-                            :class="pkgIdx === idx ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:text-slate-900'"
-                            class="px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer"
-                            x-text="'Passage ' + (idx + 1)"></button>
+                            :class="pkgIdx === idx ? 'bg-[#3B38D0] text-white' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer"
+                            x-text="idx + 1"></button>
                 </template>
             </div>
         </div>
 
         <div class="flex items-center gap-2">
-            <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-bold" x-text="(current().exam_id || '').includes('toefl') ? 'TOEFL iBT Reading' : 'IELTS Academic Reading'"></span>
-            <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold tabular-nums" x-text="'⏱ ' + formatTime()"></span>
+            <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold" x-text="(current().exam_id || '').includes('toefl') ? 'TOEFL iBT Reading' : 'IELTS Academic Reading'"></span>
+            <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold tabular-nums" x-text="formatTime()"></span>
         </div>
     </div>
 
-    <div x-show="loading" class="rounded-3xl bg-white border border-slate-200/80 p-8 text-center text-sm font-semibold text-slate-500">
+    <div x-show="loading" class="rounded-2xl bg-white border border-slate-200/80 p-8 text-center text-sm font-semibold text-slate-500">
         Loading reading passages from database...
     </div>
 
     <!-- Split Workspace -->
     <div x-show="!loading && packages.length > 0" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <!-- Left: Academic Passage -->
-        <div class="lg:col-span-6 rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-7 shadow-sm space-y-4">
+        <div class="lg:col-span-6 rounded-2xl bg-white border border-slate-200/80 p-5 sm:p-7 space-y-4">
             <div class="flex items-center justify-between gap-2">
-                <span class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-extrabold"
-                      x-text="'Reading Set ' + (pkgIdx + 1) + ' of ' + packages.length"></span>
-                <span class="text-[11px] font-mono text-slate-400" x-text="current().exam_id"></span>
+                <span class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-[#3B38D0] text-xs font-semibold"
+                      x-text="'Bacaan ' + (pkgIdx + 1) + ' dari ' + packages.length"></span>
+                
             </div>
-            <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug"
+            <h1 class="text-lg sm:text-xl font-semibold text-slate-900 leading-snug"
                 x-text="current().title"></h1>
-            <div class="space-y-3.5 text-xs sm:text-sm text-slate-700 leading-relaxed pt-1">
+            <div class="space-y-3.5 text-sm text-slate-700 leading-relaxed pt-1">
                 <template x-for="(p, pIdx) in paragraphs()" :key="pIdx">
                     <p class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/60" x-text="p"></p>
                 </template>
@@ -134,17 +134,17 @@
         </div>
 
         <!-- Right: Interactive Questions with Instant Green/Red & Explanation -->
-        <div class="lg:col-span-6 rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-7 shadow-sm space-y-5">
+        <div class="lg:col-span-6 rounded-2xl bg-white border border-slate-200/80 p-5 sm:p-7 space-y-5">
             <div class="flex items-center justify-between">
-                <h2 class="text-base font-extrabold text-slate-900">Comprehension Questions</h2>
+                <h2 class="text-base font-semibold text-slate-900">Pertanyaan</h2>
                 <span class="text-xs font-semibold text-slate-400"
-                      x-text="answeredCount() + ' / ' + (current().questions || []).length + ' answered'"></span>
+                      x-text="answeredCount() + ' dari ' + (current().questions || []).length + ' terjawab'"></span>
             </div>
 
             <div class="space-y-5">
                 <template x-for="(item, qIdx) in (current().questions || [])" :key="qIdx">
                     <div class="space-y-2.5 pb-4 border-b border-slate-100 last:border-none">
-                        <p class="text-xs sm:text-sm font-extrabold text-slate-900" x-text="item.question"></p>
+                        <p class="text-sm font-semibold text-slate-900" x-text="item.question"></p>
                         <div class="space-y-1.5">
                             <template x-for="(opt, oIdx) in item.options" :key="oIdx">
                                 <button type="button"
@@ -156,20 +156,20 @@
                                                     ? 'border-rose-500 bg-rose-50 text-rose-900'
                                                     : 'border-slate-200 bg-slate-50/50 text-slate-400'))
                                             : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40'"
-                                        class="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition flex items-center justify-between gap-2 cursor-pointer">
+                                        class="w-full text-left px-3.5 py-2.5 rounded-lg border text-xs font-semibold transition flex items-center justify-between gap-2 cursor-pointer">
                                     <span x-text="opt"></span>
                                     <span x-show="isAnswered(qIdx) && oIdx === item.correct_index"
-                                          class="text-[11px] font-extrabold text-emerald-600 shrink-0">✓ Correct</span>
+                                          class="text-xs font-semibold text-emerald-600 shrink-0">Benar</span>
                                     <span x-show="isAnswered(qIdx) && answers[qIdx] === oIdx && oIdx !== item.correct_index"
-                                          class="text-[11px] font-extrabold text-rose-600 shrink-0">✕ Incorrect</span>
+                                          class="text-xs font-semibold text-rose-600 shrink-0">Salah</span>
                                 </button>
                             </template>
                         </div>
 
                         <!-- Explanation dari JSONB Database -->
                         <div x-show="isAnswered(qIdx)"
-                             class="rounded-xl bg-indigo-50/70 border border-indigo-200/70 p-3 text-[11px] sm:text-xs text-slate-700 leading-relaxed">
-                            <span class="font-extrabold text-indigo-700">Explanation: </span>
+                             class="rounded-lg bg-indigo-50/70 border border-indigo-200/70 p-3 text-xs text-slate-700 leading-relaxed">
+                            <span class="font-semibold text-[#3B38D0]">Explanation: </span>
                             <span x-text="item.explanation"></span>
                         </div>
                     </div>
@@ -179,20 +179,20 @@
             <!-- Final Scorecard Banner -->
             <div x-show="allDone()" class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <p class="text-xs font-bold text-emerald-800"
+                    <p class="text-xs font-semibold text-emerald-800"
                        x-text="'Score: ' + correctCount() + ' / ' + (current().questions || []).length + ' correct'"></p>
-                    <p class="text-base font-extrabold text-emerald-950 mt-0.5"
+                    <p class="text-base font-semibold text-emerald-950 mt-0.5"
                        x-text="'Estimated Reading Score: ' + scoreLabel()"></p>
-                <p class="text-[11px] text-emerald-800" role="status" x-text="saved"></p>
+                <p class="text-xs text-emerald-800" role="status" x-text="saved"></p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" @click="answers = {}; serverScore = null; seconds = 0"
-                            class="px-3.5 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-extrabold cursor-pointer">
-                        Retry
+                            class="px-3.5 py-2 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-semibold cursor-pointer">
+                        Ulangi
                     </button>
                     <button type="button" @click="selectPackage((pkgIdx + 1) % packages.length)"
-                            class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
-                        Next Passage &rarr;
+                            class="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                        Bacaan berikutnya
                     </button>
                 </div>
             </div>

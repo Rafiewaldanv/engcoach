@@ -62,7 +62,7 @@ func (h *PageHandler) Dashboard(c echo.Context) error {
 		return c.Redirect(http.StatusFound, "/login")
 	}
 
-	data := h.basePageData(c, "Dashboard — EngCoach", user)
+	data := h.basePageData(c, "Beranda — EngCoach", user)
 	dash, _ := data["Dash"].(repository.UserDashboardSummary)
 	data["Stats"] = DashboardStats{
 		Streak:         dash.Streak,
@@ -80,7 +80,7 @@ func (h *PageHandler) Chat(c echo.Context) error {
 	if err != nil {
 		return c.Redirect(http.StatusFound, "/login")
 	}
-	return c.Render(http.StatusOK, "chat.html", h.basePageData(c, "AI Roleplay Chat — EngCoach", user))
+	return c.Render(http.StatusOK, "chat.html", h.basePageData(c, "Chat — EngCoach", user))
 }
 
 // GET /daily
@@ -89,7 +89,7 @@ func (h *PageHandler) Daily(c echo.Context) error {
 	if err != nil {
 		return c.Redirect(http.StatusFound, "/login")
 	}
-	return c.Render(http.StatusOK, "daily.html", h.basePageData(c, "Daily Practice — EngCoach", user))
+	return c.Render(http.StatusOK, "daily.html", h.basePageData(c, "Roleplay — EngCoach", user))
 }
 
 // GET /exam
@@ -98,7 +98,7 @@ func (h *PageHandler) Exam(c echo.Context) error {
 	if err != nil {
 		return c.Redirect(http.StatusFound, "/login")
 	}
-	return c.Render(http.StatusOK, "exam.html", h.basePageData(c, "Exam Prep — EngCoach", user))
+	return c.Render(http.StatusOK, "exam.html", h.basePageData(c, "Ujian — EngCoach", user))
 }
 
 // GET /dictionary
@@ -107,7 +107,7 @@ func (h *PageHandler) Dictionary(c echo.Context) error {
 	if err != nil {
 		return c.Redirect(http.StatusFound, "/login")
 	}
-	return c.Render(http.StatusOK, "dictionary.html", h.basePageData(c, "Smart Dictionary — EngCoach", user))
+	return c.Render(http.StatusOK, "dictionary.html", h.basePageData(c, "Kamus — EngCoach", user))
 }
 
 // GET /profile

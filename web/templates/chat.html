@@ -1,7 +1,7 @@
 {{template "layout" .}}
 
 {{define "content"}}
-<div class="flex flex-col lg:flex-row h-[calc(100vh-8.2rem)] md:h-[calc(100vh-5.5rem)] bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden"
+<div class="flex flex-col lg:flex-row h-[calc(100vh-8.2rem)] md:h-[calc(100vh-5.5rem)] bg-white rounded-2xl border border-slate-200/80 overflow-hidden"
      x-data="chatApp()">
 
     <!-- CENTER: MAIN CONVERSATION COLUMN -->
@@ -9,31 +9,31 @@
         <!-- Chat Top Bar -->
         <div class="px-4 sm:px-6 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-white">
             <div class="flex items-center gap-3 min-w-0">
-                <a href="/dashboard" title="Back to Dashboard"
+                <a href="/dashboard" aria-label="Kembali ke Beranda"
                    class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center transition shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
                     </svg>
                 </a>
                 <div class="min-w-0">
-                    <h2 class="text-sm sm:text-base font-extrabold text-slate-900 truncate"
-                        x-text="scenarioTitle || 'EngCoach Conversation'"></h2>
-                    <p class="hidden sm:block text-[11px] text-slate-400 truncate">
-                        AI Conversation Partner · <span x-text="scenarioId ? 'Roleplay' : 'Free Talk'"></span>
+                    <h2 class="text-sm sm:text-base font-semibold text-slate-900 truncate"
+                        x-text="scenarioTitle || 'Percakapan dengan EngCoach'"></h2>
+                    <p class="hidden sm:block text-xs text-slate-400 truncate">
+                        <span x-text="scenarioId ? 'Roleplay' : 'Topik bebas'"></span>
                     </p>
                 </div>
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
                 <!-- Level Pill -->
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold capitalize bg-[#FEF3C7] text-amber-800">
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold capitalize bg-slate-100 text-slate-700">
                     {{.User.Level}}
                 </span>
 
                 <!-- Bookmark / Save Phrase Quick Modal Toggle -->
                 <button type="button"
                         @click="showSaveModal = !showSaveModal"
-                        title="Save vocabulary in this chat"
+                        aria-label="Simpan kosakata"
                         class="w-8 h-8 rounded-full bg-slate-50 hover:bg-indigo-50 text-slate-500 hover:text-[#3B38D0] flex items-center justify-center transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
@@ -42,27 +42,24 @@
 
                 <!-- Voice Replies Settings Toggle -->
                 <button type="button"
-                        @click="voiceReplies = !voiceReplies; if (!voiceReplies && window.stopSpeaking) window.stopSpeaking(); if (window.showVoiceToast) window.showVoiceToast(voiceReplies ? '🔊 Auto voice replies: ON' : '🔇 Auto voice replies: OFF');"
-                        :title="voiceReplies ? 'Auto Voice Replies: ON (Click to mute)' : 'Auto Voice Replies: OFF (Click to enable)'"
+                        @click="voiceReplies = !voiceReplies; if (!voiceReplies && window.stopSpeaking) window.stopSpeaking(); if (window.showVoiceToast) window.showVoiceToast(voiceReplies ? 'Suara otomatis menyala' : 'Suara otomatis mati');"
+                        :title="voiceReplies ? 'Suara otomatis menyala' : 'Suara otomatis mati'"
                         :class="voiceReplies ? 'bg-[#EEF0FF] text-[#3B38D0]' : 'bg-slate-50 text-slate-500'"
                         class="w-8 h-8 rounded-full hover:bg-indigo-100 flex items-center justify-center transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
+                    <i class="ic ic-volume"></i>
                 </button>
             </div>
         </div>
 
         <!-- Quick Save Word Bar (Muncul saat ikon bookmark diklik) -->
         <div x-show="showSaveModal" x-transition class="px-4 sm:px-6 py-2.5 bg-[#EEF0FF]/70 border-b border-indigo-100 flex flex-wrap items-center gap-2">
-            <input type="text" x-model="newVocabWord" placeholder="English word/phrase..."
+            <input type="text" x-model="newVocabWord" placeholder="Kata bahasa Inggris"
                    class="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#3B38D0]">
-            <input type="text" x-model="newVocabMeaning" placeholder="Arti Indonesia..."
+            <input type="text" x-model="newVocabMeaning" placeholder="Artinya"
                    class="flex-1 min-w-[140px] px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#3B38D0]">
             <button type="button" @click="saveChatWord()"
-                    class="px-3 py-1.5 rounded-lg bg-[#3B38D0] text-white text-xs font-bold hover:bg-indigo-800 transition">
-                Save Word
+                    class="px-3 py-1.5 rounded-lg bg-[#3B38D0] text-white text-xs font-semibold hover:bg-indigo-800 transition">
+                Simpan
             </button>
         </div>
 
@@ -72,11 +69,11 @@
             <template x-if="messages.length === 0 && !isStreaming">
                 <div class="max-w-sm mx-auto text-center py-10 space-y-3">
                     <div class="w-12 h-12 rounded-2xl bg-[#EEF0FF] text-[#3B38D0] flex items-center justify-center mx-auto text-xl">
-                        💬
+                        <i class="ic ic-message"></i>
                     </div>
-                    <h3 class="text-sm font-extrabold text-slate-900">Start Practicing English!</h3>
+                    <h3 class="text-sm font-semibold text-slate-900">Mulai percakapan</h3>
                     <p class="text-xs text-slate-500 leading-relaxed">
-                        Tap the blue microphone button below to speak or type a message. EngCoach will reply and highlight any grammar tips.
+                        Tekan mikrofon untuk bicara, atau ketik pesan dalam bahasa Inggris. Kesalahan grammar langsung dikoreksi.
                     </p>
                 </div>
             </template>
@@ -86,7 +83,7 @@
                 <div class="space-y-3">
                     <!-- USER BUBBLE (Right, Royal Blue #3B38D0) -->
                     <div x-show="msg.role === 'user'" class="flex justify-end">
-                        <div class="max-w-[82%] sm:max-w-[70%] bg-[#3B38D0] text-white px-4 py-3 rounded-2xl rounded-br-sm shadow-sm text-xs sm:text-sm leading-relaxed whitespace-pre-wrap"
+                        <div class="max-w-[82%] sm:max-w-[70%] bg-[#3B38D0] text-white px-4 py-3 rounded-2xl rounded-br-sm text-sm leading-relaxed whitespace-pre-wrap"
                              x-text="msg.content"></div>
                     </div>
 
@@ -101,58 +98,56 @@
 
                         <div class="flex-1 space-y-2.5 min-w-0">
                             <!-- White AI Reply Card -->
-                            <div class="bg-white border border-slate-200/80 px-4 py-3.5 rounded-2xl rounded-tl-sm shadow-sm space-y-2">
-                                <p class="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-wrap" x-text="msg.content"></p>
+                            <div class="bg-white border border-slate-200/80 px-4 py-3.5 rounded-2xl rounded-tl-sm space-y-2">
+                                <p class="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap" x-text="msg.content"></p>
 
                                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                                     <button type="button"
                                             @click="window.speak(msg.content, 'en-US')"
-                                            class="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#3B38D0] hover:underline">
-                                        <span>🔊</span>
-                                        <span>Listen</span>
+                                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3B38D0] hover:underline">
+                                        <i class="ic ic-volume"></i>
+                                        <span>Dengarkan</span>
                                     </button>
 
                                     <template x-if="msg.translation">
-                                        <span class="text-[11px] text-slate-400 italic" x-text="msg.translation"></span>
+                                        <span class="text-xs text-slate-400 italic" x-text="msg.translation"></span>
                                     </template>
                                 </div>
                             </div>
 
                             <!-- QUICK CORRECTION CARD (Match Stitch Pink Card) -->
                             <template x-if="msg.corrections && msg.corrections.length > 0">
-                                <div class="bg-[#FFF5F5] border border-rose-200/80 border-l-4 border-l-[#F43F5E] rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-sm">
+                                <div class="bg-[#FFF5F5] border border-rose-200/80 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
                                     <template x-for="(corr, cIdx) in msg.corrections" :key="cIdx">
                                         <div class="space-y-1.5" :class="cIdx > 0 ? 'pt-2.5 border-t border-rose-200/60' : ''">
                                             <div class="flex items-center justify-between gap-2">
-                                                <div class="flex items-center gap-1.5 text-xs font-extrabold text-[#E11D48]">
-                                                    <span>✏️</span>
-                                                    <span>Quick correction</span>
+                                                <div class="flex items-center gap-1.5 text-xs font-semibold text-[#E11D48]">
+                                                    <i class="ic ic-pencil"></i>
+                                                    <span>Koreksi</span>
                                                 </div>
-                                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white text-slate-600 border border-rose-100 capitalize"
+                                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-rose-100 capitalize"
                                                       x-text="corr.category || 'Grammar'"></span>
                                             </div>
 
-                                            <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                                            <div class="flex flex-wrap items-center gap-2 text-sm">
                                                 <span class="inline-flex items-center gap-1 text-[#E11D48] line-through font-medium">
-                                                    <span class="text-[11px] no-underline">✕</span>
                                                     <span x-text="corr.wrong"></span>
                                                 </span>
                                                 <span class="text-slate-400">→</span>
-                                                <span class="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                                                    <span class="px-1 py-0.2 rounded bg-emerald-500 text-white text-[10px]">✓</span>
+                                                <span class="inline-flex items-center gap-1 text-emerald-700 font-semibold">
                                                     <span x-text="corr.correct"></span>
                                                 </span>
                                             </div>
 
                                             <div class="flex items-start justify-between gap-2 pt-0.5">
-                                                <p class="text-[11px] sm:text-xs italic text-slate-600 leading-relaxed"
+                                                <p class="text-xs italic text-slate-600 leading-relaxed"
                                                    x-text="corr.expl_id || corr.expl_en"></p>
                                                 <button type="button"
                                                         @click="saveCorrectionWord(corr)"
                                                         :disabled="corr._saved"
                                                         :class="corr._saved ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white hover:bg-indigo-50 text-[#3B38D0] border-indigo-200 cursor-pointer'"
-                                                        class="px-2.5 py-1 rounded-lg border text-[10px] font-extrabold shrink-0 transition"
-                                                        x-text="corr._saved ? '✓ Saved' : '+ Save Word'"></button>
+                                                        class="px-2.5 py-1 rounded-lg border text-xs font-semibold shrink-0 transition"
+                                                        x-text="corr._saved ? 'Tersimpan' : 'Simpan kata'"></button>
                                             </div>
                                         </div>
                                     </template>
@@ -170,8 +165,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                     </svg>
                 </div>
-                <div class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm text-xs font-medium text-slate-500">
-                    <span>AI is typing</span>
+                <div class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white border border-slate-200/80 text-xs font-medium text-slate-500">
+                    <span>AI sedang menulis</span>
                     <span class="inline-flex gap-1">
                         <span class="w-1.5 h-1.5 rounded-full bg-[#3B38D0] animate-bounce"></span>
                         <span class="w-1.5 h-1.5 rounded-full bg-[#3B38D0] animate-bounce [animation-delay:150ms]"></span>
@@ -182,7 +177,7 @@
 
             <!-- Error Banner -->
             <template x-if="errorMessage">
-                <div class="p-3 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl" x-text="errorMessage"></div>
+                <div class="p-3 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg" x-text="errorMessage"></div>
             </template>
         </div>
 
@@ -193,9 +188,9 @@
                 <div class="waveform-bars" aria-hidden="true">
                     <span></span><span></span><span></span><span></span><span></span>
                 </div>
-                <span class="font-semibold">Listening (en-US)... Speak now</span>
+                <span class="font-semibold">Mendengarkan, silakan bicara</span>
             </div>
-            <button type="button" @click="toggleMic()" class="font-bold underline">Stop</button>
+            <button type="button" @click="toggleMic()" class="font-semibold underline">Berhenti</button>
         </div>
 
         <!-- Suggested Reply Chips + Bottom Input Bar -->
@@ -206,7 +201,7 @@
                     <button type="button"
                             @click="currentInput = chip"
                             :class="idx === 1 ? 'bg-[#EEF0FF] text-[#3B38D0] font-semibold' : 'bg-slate-100 text-slate-600 font-medium hover:bg-slate-200'"
-                            class="px-3 py-1 rounded-full text-[11px] whitespace-nowrap transition"
+                            class="px-3 py-1 rounded-full text-xs whitespace-nowrap transition"
                             x-text="chip"></button>
                 </template>
             </div>
@@ -215,8 +210,8 @@
             <form @submit.prevent="sendMessage()" class="flex items-center gap-2.5">
                 <button type="button"
                         @click="toggleMic()"
-                        :title="isRecording ? 'Stop Recording' : 'Speak in English'"
-                        :class="isRecording ? 'recording bg-rose-600 text-white shadow-md shadow-rose-200' : 'bg-[#3B38D0] text-white hover:bg-indigo-800 shadow-sm'"
+                        :title="isRecording ? 'Berhenti merekam' : 'Bicara'"
+                        :class="isRecording ? 'recording bg-rose-600 text-white ' : 'bg-[#3B38D0] text-white hover:bg-indigo-800 '"
                         class="mic-fab w-11 h-11 rounded-full flex items-center justify-center shrink-0 focus:outline-none">
                     <svg x-show="!isRecording" class="w-5 h-5 relative z-10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
@@ -227,20 +222,18 @@
                     </svg>
                 </button>
 
-                <div class="flex-1 flex items-center bg-[#F4F5F8] rounded-full px-4 py-1.5 border border-transparent focus-within:border-indigo-300 focus-within:bg-white transition">
+                <div class="flex-1 flex items-center bg-[#F4F5F8] rounded-lg px-4 py-1.5 border border-transparent focus-within:border-indigo-300 focus-within:bg-white transition">
                     <input type="text"
                            x-model="currentInput"
-                           :placeholder="isRecording ? 'Listening to your voice...' : 'Type or speak...'"
+                           :placeholder="isRecording ? 'Mendengarkan suaramu' : 'Type in English'"
                            :disabled="isStreaming"
-                           class="w-full bg-transparent py-1.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none">
+                           class="w-full bg-transparent py-1.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none">
                 </div>
 
                 <button type="submit"
                         :disabled="isStreaming || !currentInput.trim()"
-                        class="w-11 h-11 rounded-full bg-[#3B38D0] text-white hover:bg-indigo-800 disabled:opacity-40 transition flex items-center justify-center shrink-0 shadow-sm">
-                    <svg class="w-4 h-4 translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
-                    </svg>
+                        class="w-11 h-11 rounded-full bg-[#3B38D0] text-white hover:bg-indigo-800 disabled:opacity-40 transition flex items-center justify-center shrink-0" aria-label="Kirim">
+                    <i class="ic ic-arrow"></i>
                 </button>
             </form>
         </div>
@@ -250,17 +243,14 @@
     <aside class="hidden lg:flex lg:w-72 lg:flex-col border-l border-slate-200/80 bg-white p-5 space-y-5 shrink-0">
         <!-- Header -->
         <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-slate-900">Session Summary</h3>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E6F7EE] text-emerald-700">
-                Live
-            </span>
+            <h3 class="text-sm font-semibold text-slate-900">Ringkasan sesi</h3>
         </div>
 
         <!-- Session Timer Card -->
         <div class="p-4 rounded-2xl bg-[#F8F9FB] border border-slate-200/70 flex items-center justify-between">
             <div>
-                <p class="text-[11px] font-medium text-slate-400">Session Timer</p>
-                <p class="text-xl font-extrabold text-slate-900 tracking-tight mt-0.5" data-chat-timer-value="true"></p>
+                <p class="text-xs font-medium text-slate-400">Lama sesi</p>
+                <p class="text-xl font-semibold text-slate-900 tracking-tight mt-0.5" data-chat-timer-value="true"></p>
             </div>
             <div class="w-9 h-9 rounded-full bg-[#EEF0FF] text-[#3B38D0] flex items-center justify-center">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -272,21 +262,21 @@
         <!-- Corrections & New Words Grid -->
         <div class="grid grid-cols-2 gap-3">
             <div class="p-3.5 rounded-2xl bg-[#F8F9FB] border border-slate-200/70">
-                <p class="text-[11px] font-medium text-slate-400">Corrections</p>
-                <p class="text-xl font-extrabold text-[#E11D48] mt-1" x-text="totalCorrections"></p>
+                <p class="text-xs font-medium text-slate-400">Koreksi</p>
+                <p class="text-xl font-semibold text-[#E11D48] mt-1" x-text="totalCorrections"></p>
             </div>
             <div class="p-3.5 rounded-2xl bg-[#F8F9FB] border border-slate-200/70">
-                <p class="text-[11px] font-medium text-slate-400">New words</p>
-                <p class="text-xl font-extrabold text-[#3B38D0] mt-1" x-text="savedWords.length"></p>
+                <p class="text-xs font-medium text-slate-400">Kata tersimpan</p>
+                <p class="text-xl font-semibold text-[#3B38D0] mt-1" x-text="savedWords.length"></p>
             </div>
         </div>
 
-        <!-- Saved in this chat -->
+        <!-- Kata tersimpan -->
         <div class="flex-1 flex flex-col min-h-0 space-y-2.5">
             <div class="flex items-center justify-between">
-                <h4 class="text-xs font-bold text-slate-700">Saved in this chat</h4>
-                <button type="button" @click="showSaveModal = !showSaveModal" class="text-[11px] font-bold text-[#3B38D0] hover:underline">
-                    + Add
+                <h4 class="text-xs font-semibold text-slate-700">Kata tersimpan</h4>
+                <button type="button" @click="showSaveModal = !showSaveModal" class="text-xs font-semibold text-[#3B38D0] hover:underline">
+                    Tambah
                 </button>
             </div>
 
@@ -294,10 +284,10 @@
                 <template x-for="(item, wIdx) in savedWords" :key="wIdx">
                     <div class="p-3 rounded-2xl bg-[#F8F9FB] border border-slate-200/70 space-y-0.5">
                         <div class="flex items-center justify-between gap-1">
-                            <p class="text-xs font-extrabold text-slate-900" x-text="item.word"></p>
-                            <button type="button" @click="window.speak(item.word, 'en-US')" class="text-[11px] text-slate-400 hover:text-[#3B38D0]">🔊</button>
+                            <p class="text-xs font-semibold text-slate-900" x-text="item.word"></p>
+                            <button type="button" @click="window.speak(item.word, 'en-US')" class="text-xs text-slate-400 hover:text-[#3B38D0]" aria-label="Dengarkan"><i class="ic ic-volume"></i></button>
                         </div>
-                        <p class="text-[11px] text-slate-500 leading-snug" x-text="item.definition_id"></p>
+                        <p class="text-xs text-slate-500 leading-snug" x-text="item.definition_id"></p>
                     </div>
                 </template>
             </div>
@@ -325,9 +315,9 @@ function chatApp() {
         newVocabMeaning: '',
         savedWords: [],
         quickReplies: [
-            'I ordered a latte',
-            'It was delicious',
-            'Let me try again'
+            'Hi, how are you today?',
+            'Can we talk about my hobby?',
+            'Can you ask me a question?'
         ],
 
         get formattedTimer() {
@@ -342,9 +332,7 @@ function chatApp() {
 
         async init() {
             const stored = JSON.parse(localStorage.getItem('engcoach_vocab') || '[]');
-            this.savedWords = stored.length > 0 ? stored : [
-                { word: 'Single-origin', definition_id: 'Kopi dari satu daerah khusus' }
-            ];
+            this.savedWords = stored;
 
             this.timerHandle = setInterval(() => {
                 this.elapsedSeconds = window.EngCoachChatTimer ? window.EngCoachChatTimer.getSeconds() : 0;

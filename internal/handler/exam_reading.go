@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -329,6 +330,8 @@ func fallbackExamPackages(skill string) []ExamQuestionPackage {
 	return filtered
 }
 
+var taskPrefix = regexp.MustCompile(`(?i)^((IELTS|TOEFL|Writing)\s+)?TASK\s*\d\s*:\s*(Writing Task \d\s*:\s*)?`)
+
 // TemplateFuncMap provides custom template helpers such as "json" for html/template.
 func TemplateFuncMap() template.FuncMap {
 	return template.FuncMap{
@@ -342,6 +345,8 @@ func TemplateFuncMap() template.FuncMap {
 		"safeHTML": func(s string) template.HTML {
 			return template.HTML(s)
 		},
+		// Judul di bank soal mengulang label yang sudah tampil sebagai tag.
+		"taskTitle": func(s string) string { return taskPrefix.ReplaceAllString(s, "") },
 		"add": func(a, b int) int { return a + b },
 		"sub": func(a, b int) int { return a - b },
 		"mul": func(a, b int) int { return a * b },

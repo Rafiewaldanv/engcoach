@@ -10,17 +10,17 @@
     bandEstimate: {{if .Dash}}{{printf "%q" .Dash.CurrentBandStr}}{{else}}'—'{{end}},
     scenario: {
         id: 'coffee_order',
-        title_en: 'Ordering Coffee ☕',
-        title_id: '10 min · Conversation · Natural small talk & polite requests'
+        title_en: 'Ordering Coffee',
+        title_id: 'Percakapan sehari-hari'
     },
     weekDays: {{if .WeekDaysJSON}}{{.WeekDaysJSON}}{{else}}[
-        { short: 'M', full: 'Mon', done: false },
-        { short: 'T', full: 'Tue', done: false },
-        { short: 'W', full: 'Wed', done: false },
-        { short: 'T', full: 'Thu', done: false },
-        { short: 'F', full: 'Fri', done: false },
-        { short: 'S', full: 'Sat', done: false },
-        { short: 'S', full: 'Sun', done: false }
+        { short: 'S', full: 'Sen', done: false },
+        { short: 'S', full: 'Sel', done: false },
+        { short: 'R', full: 'Rab', done: false },
+        { short: 'K', full: 'Kam', done: false },
+        { short: 'J', full: 'Jum', done: false },
+        { short: 'S', full: 'Sab', done: false },
+        { short: 'M', full: 'Min', done: false }
     ]{{end}},
     get completedWeekCount() {
         return this.weekDays.filter(d => d.done).length;
@@ -50,7 +50,7 @@
                     this.scenario = {
                         id: data.scenario.id,
                         title_en: data.scenario.title_en,
-                        title_id: '10 min · Conversation · ' + data.scenario.title_id
+                        title_id: data.scenario.title_id
                     };
                 }
             }
@@ -70,12 +70,12 @@
 
     <!-- ROW 1: HERO CARD (8 cols) + WEEKLY PROGRESS & STREAK CARD (4 cols) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Left Hero Card: Today's Practice -->
-        <div class="lg:col-span-8 rounded-3xl bg-[#3632C8] text-white p-6 sm:p-8 shadow-sm flex flex-col justify-between min-h-[230px]">
+        <!-- Left Hero Card: Latihan hari ini -->
+        <div class="lg:col-span-8 rounded-2xl bg-[#3B38D0] text-white p-6 sm:p-8 flex flex-col justify-between min-h-[230px]">
             <!-- Top Badges -->
             <div class="flex items-center justify-between gap-2">
                 <span class="px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white backdrop-blur-sm">
-                    Today's Practice
+                    Latihan hari ini
                 </span>
                 <span class="text-xs font-medium text-indigo-200">
                     15 menit
@@ -84,14 +84,14 @@
 
             <!-- Center Title & Subtitle -->
             <div class="my-5 space-y-1.5">
-                <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight">Dengar, bicara, lalu tulis</h2>
-                <p class="text-xs sm:text-sm text-indigo-200">Satu topik sesuai levelmu, ditambah ulangan dari kesalahanmu sendiri</p>
+                <h2 class="text-2xl sm:text-4xl font-semibold tracking-tight">Dengar, bicara, lalu tulis</h2>
+                <p class="text-sm text-indigo-200">Satu topik sesuai levelmu, ditambah ulangan dari kesalahanmu sendiri</p>
             </div>
 
             <!-- Bottom CTA Button + XP -->
             <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                 <a href="/practice"
-                   class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-white text-[#3632C8] font-bold text-sm shadow-sm hover:bg-indigo-50 transition">
+                   class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-lg keep-light bg-white text-[#3B38D0] font-semibold text-sm hover:bg-indigo-50 transition">
                     <span>Mulai latihan</span>
                 </a>
                 <a :href="'/chat?scenario=' + encodeURIComponent(scenario.id)"
@@ -101,38 +101,38 @@
         </div>
 
         <!-- Right Card (Desktop): Weekly Progress + 7-Day Streak -->
-        <div class="hidden lg:flex lg:col-span-4 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm flex-col justify-between">
+        <div class="hidden lg:flex lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 p-6 flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-500">Weekly Progress</span>
-                    <span x-show="completedWeekCount > 0" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E6F7EE] text-emerald-700">
-                        <span x-text="completedWeekCount + ' active days'"></span>
+                    <span class="text-xs font-semibold text-slate-500">Perkiraan band</span>
+                    <span x-show="completedWeekCount > 0" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E6F7EE] text-emerald-700">
+                        <span x-text="completedWeekCount + ' hari aktif'"></span>
                     </span>
                 </div>
                 <div class="mt-2 flex items-baseline gap-2">
-                    <span class="text-3xl font-extrabold text-slate-900" x-text="bandEstimate"></span>
-                    <span class="text-xs font-semibold text-emerald-600" x-text="bandEstimate === '—' ? 'Take placement test' : 'Active estimate'"></span>
+                    <span class="text-3xl font-semibold text-slate-900" x-text="bandEstimate"></span>
+                    <span class="text-xs font-semibold text-emerald-600" x-text="bandEstimate === '—' ? 'Ikuti tes penempatan' : 'dari latihanmu'"></span>
                 </div>
 
                 <div class="mt-4 h-2.5 rounded-full bg-slate-100 overflow-hidden">
                     <div class="h-full rounded-full bg-[#3B38D0]" style="width: {{if .Dash}}{{.Dash.ProgressPct}}{{else}}0{{end}}%"></div>
                 </div>
-                <p class="mt-2 text-[11px] text-slate-400">{{if .Dash}}{{.Dash.ProgressPct}}% of target {{.Dash.TargetBandStr}}{{end}}</p>
+                <p class="mt-2 text-xs text-slate-400">{{if .Dash}}{{.Dash.ProgressPct}}% dari target {{.Dash.TargetBandStr}}{{end}}</p>
             </div>
 
             <!-- 7-Day Streak inside card -->
             <div class="pt-3 border-t border-slate-100 space-y-2.5">
                 <div class="flex items-center justify-between text-xs">
-                    <span class="font-bold text-slate-800">7-Day Streak</span>
-                    <span class="font-semibold text-slate-400" x-text="completedWeekCount + ' / 7 days'"></span>
+                    <span class="font-semibold text-slate-800">7 hari terakhir</span>
+                    <span class="font-semibold text-slate-400" x-text="completedWeekCount + ' dari 7 hari'"></span>
                 </div>
                 <div class="grid grid-cols-7 gap-1.5 text-center">
                     <template x-for="(d, i) in weekDays" :key="i">
                         <div class="flex flex-col items-center gap-1">
-                            <span class="text-[10px] font-semibold text-slate-400" x-text="d.short"></span>
+                            <span class="text-xs font-semibold text-slate-400" x-text="d.short"></span>
                             <div :class="d.done ? 'bg-[#10B981] text-white' : 'bg-slate-100 text-transparent'"
-                                 class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold">
-                                ✓
+                                 class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold">
+                                <i x-show="d.done" class="ic ic-check !w-3.5 !h-3.5"></i>
                             </div>
                         </div>
                     </template>
@@ -144,56 +144,56 @@
     <!-- ROW 2: QUICK ACCESS TILES (4 Items: Chat, Exam Prep, Dictionary, Study Plan) -->
     <div class="grid grid-cols-4 gap-2.5 sm:gap-4">
         <a href="/chat" class="bg-white rounded-2xl border border-slate-200/80 p-3 sm:px-5 sm:py-4 hover:border-indigo-300 hover:shadow-sm transition flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 text-center sm:text-left">
-            <div class="w-10 h-10 rounded-xl bg-[#EEF0FF] text-[#3B38D0] flex items-center justify-center shrink-0">
+            <div class="w-10 h-10 rounded-lg bg-[#EEF0FF] text-[#3B38D0] flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
                 </svg>
             </div>
-            <span class="text-xs sm:text-sm font-bold text-slate-800">Chat</span>
+            <span class="text-sm font-semibold text-slate-800">Chat</span>
         </a>
 
-        <a href="/exam" class="bg-white rounded-2xl border border-slate-200/80 p-3 sm:px-5 sm:py-4 hover:border-amber-300 hover:shadow-sm transition flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 text-center sm:text-left">
-            <div class="w-10 h-10 rounded-xl bg-[#FEF6E7] text-amber-600 flex items-center justify-center shrink-0">
+        <a href="/exam" class="bg-white rounded-2xl border border-slate-200/80 p-3 sm:px-5 sm:py-4 hover:border-indigo-300 hover:shadow-sm transition flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 text-center sm:text-left">
+            <div class="w-10 h-10 rounded-lg bg-[#EEF0FF] text-[#3B38D0] flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"/>
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
                 </svg>
             </div>
-            <span class="text-xs sm:text-sm font-bold text-slate-800">Exam Prep</span>
+            <span class="text-sm font-semibold text-slate-800">Ujian</span>
         </a>
 
         <a href="/dictionary" class="bg-white rounded-2xl border border-slate-200/80 p-3 sm:px-5 sm:py-4 hover:border-emerald-300 hover:shadow-sm transition flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 text-center sm:text-left">
-            <div class="w-10 h-10 rounded-xl bg-[#E8F8F0] text-emerald-600 flex items-center justify-center shrink-0">
+            <div class="w-10 h-10 rounded-lg bg-[#EEF0FF] text-[#3B38D0] flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
                 </svg>
             </div>
-            <span class="text-xs sm:text-sm font-bold text-slate-800">Dictionary</span>
+            <span class="text-sm font-semibold text-slate-800">Kamus</span>
         </a>
 
         <a href="/exam/plan" class="bg-white rounded-2xl border border-slate-200/80 p-3 sm:px-5 sm:py-4 hover:border-rose-300 hover:shadow-sm transition flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 text-center sm:text-left">
-            <div class="w-10 h-10 rounded-xl bg-[#FDECEF] text-rose-500 flex items-center justify-center shrink-0">
+            <div class="w-10 h-10 rounded-lg bg-[#EEF0FF] text-[#3B38D0] flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                 </svg>
             </div>
-            <span class="text-xs sm:text-sm font-bold text-slate-800">Study Plan</span>
+            <span class="text-sm font-semibold text-slate-800">Rencana belajar</span>
         </a>
     </div>
 
     <!-- MOBILE-ONLY 7-DAY STREAK CARD (Match Mobile Screenshot) -->
-    <div class="lg:hidden bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3">
+    <div class="lg:hidden bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3">
         <div class="flex items-center justify-between">
-            <span class="text-sm font-extrabold text-slate-900">🔥 7-Day Streak</span>
-            <span class="text-xs font-semibold text-slate-400" x-text="completedWeekCount + ' of 7 days'"></span>
+            <span class="text-sm font-semibold text-slate-900">7 hari terakhir</span>
+            <span class="text-xs font-semibold text-slate-400" x-text="completedWeekCount + ' dari 7 hari'"></span>
         </div>
         <div class="grid grid-cols-7 gap-1.5 text-center">
             <template x-for="(d, i) in weekDays" :key="i">
                 <div class="flex flex-col items-center gap-1.5">
-                    <span class="text-[11px] font-medium text-slate-400" x-text="d.full"></span>
+                    <span class="text-xs font-medium text-slate-400" x-text="d.full"></span>
                     <div :class="d.done ? 'bg-[#10B981] text-white' : 'bg-slate-100 text-transparent'"
-                         class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold">
-                        ✓
+                         class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold">
+                        <i x-show="d.done" class="ic ic-check !w-3.5 !h-3.5"></i>
                     </div>
                 </div>
             </template>
@@ -201,53 +201,37 @@
     </div>
 
     <!-- ROW 3: 3 METRIC CARDS (Corrections today, New words, Band estimate) -->
-    <div class="grid grid-cols-3 gap-2.5 sm:gap-5">
+    <div class="grid grid-cols-3 lg:grid-cols-2 gap-2.5 sm:gap-5">
         <!-- Card 1: Corrections today -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-6 shadow-sm flex items-center justify-between gap-2">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-6 flex items-center justify-between gap-2">
             <div class="space-y-1">
-                <p class="text-[11px] sm:text-xs font-semibold text-slate-500">Corrections today</p>
+                <p class="text-xs font-semibold text-slate-500">Koreksi hari ini</p>
                 <div class="flex items-center gap-1.5">
-                    <span class="text-xl sm:text-3xl font-extrabold text-[#E11D48]" x-text="correctionsToday"></span>
-                    <span class="sm:hidden w-1.5 h-1.5 rounded-full bg-[#E11D48]"></span>
+                    <span class="text-xl sm:text-3xl font-semibold text-[#E11D48]" x-text="correctionsToday"></span>
                 </div>
-                <p class="hidden sm:block text-xs text-slate-400" x-text="topMistake || 'Belum ada koreksi'"></p>
-            </div>
-            <div class="hidden sm:flex w-11 h-11 rounded-full bg-[#FFF1F2] text-[#E11D48] items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                </svg>
+                <p class="hidden sm:block text-xs text-slate-400" x-text="topMistake || (correctionsToday ? 'Ditanyakan lagi di latihan' : 'Belum ada koreksi')"></p>
             </div>
         </div>
 
         <!-- Card 2: New words -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-6 shadow-sm flex items-center justify-between gap-2">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-6 flex items-center justify-between gap-2">
             <div class="space-y-1">
-                <p class="text-[11px] sm:text-xs font-semibold text-slate-500">New words</p>
+                <p class="text-xs font-semibold text-slate-500">Kata tersimpan</p>
                 <div class="flex items-center gap-1.5">
-                    <span class="text-xl sm:text-3xl font-extrabold text-[#3B38D0]" x-text="newWords"></span>
-                    <span class="sm:hidden w-1.5 h-1.5 rounded-full bg-[#3B38D0]"></span>
+                    <span class="text-xl sm:text-3xl font-semibold text-slate-900" x-text="newWords"></span>
                 </div>
-                <p class="hidden sm:block text-xs text-slate-400">Saved to flashcard deck</p>
-            </div>
-            <div class="hidden sm:flex w-11 h-11 rounded-full bg-[#EEF0FF] text-[#3B38D0] items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                </svg>
+                <p class="hidden sm:block text-xs text-slate-400">Ditanyakan lagi di latihan</p>
             </div>
         </div>
 
         <!-- Card 3: Band estimate -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-6 shadow-sm flex items-center justify-between gap-2">
+        <div class="lg:hidden bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-6 flex items-center justify-between gap-2">
             <div class="space-y-1">
-                <p class="text-[11px] sm:text-xs font-semibold text-slate-500">Band estimate</p>
+                <p class="text-xs font-semibold text-slate-500">Perkiraan band</p>
                 <div class="flex items-center gap-1.5">
-                    <span class="text-xl sm:text-3xl font-extrabold text-[#0D9488]" x-text="bandEstimate"></span>
-                    <span class="sm:hidden w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                    <span class="text-xl sm:text-3xl font-semibold text-slate-900" x-text="bandEstimate"></span>
                 </div>
-                <p class="hidden sm:block text-xs text-slate-400">IELTS Academic readiness</p>
-            </div>
-            <div class="hidden sm:flex w-12 h-12 rounded-full border-[3.5px] border-[#10B981] text-xs font-extrabold text-slate-800 items-center justify-center shrink-0"
-                 x-text="bandEstimate">
+                <p class="hidden sm:block text-xs text-slate-400">IELTS Academic</p>
             </div>
         </div>
     </div>
@@ -255,54 +239,54 @@
     <!-- ROW 4: RECOMMENDED FOR YOU -->
     <div class="space-y-3.5">
         <div class="flex items-center justify-between">
-            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Recommended for you</h3>
-            <a href="/exam" class="text-xs font-bold text-[#3B38D0] hover:underline">
-                <span class="sm:hidden">See all</span>
-                <span class="hidden sm:inline">Browse all lessons</span>
+            <h3 class="text-base sm:text-lg font-semibold text-slate-900">Latihan ujian</h3>
+            <a href="/exam" class="text-xs font-semibold text-[#3B38D0] hover:underline">
+                <span class="sm:hidden">Semua</span>
+                <span class="hidden sm:inline">Lihat semua</span>
             </a>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Card 1: Reading Passage -->
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+            <!-- Card 1: Reading -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 flex flex-col justify-between space-y-4">
                 <div class="space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-amber-800">
-                            Reading Passage
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                            Reading
                         </span>
-                        <span class="text-xs font-medium text-slate-400">8 min · IELTS Academic</span>
+                        <span class="text-xs font-medium text-slate-400">IELTS Academic</span>
                     </div>
-                    <h4 class="text-base sm:text-lg font-extrabold text-slate-900">Urban Green Spaces</h4>
-                    <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                        Practice True / False / Not Given questions with Indonesian explanations.
+                    <h4 class="text-base sm:text-lg font-semibold text-slate-900">Baca, lalu jawab True, False, atau Not Given</h4>
+                    <p class="text-sm text-slate-500 leading-relaxed">
+                        Setiap jawaban punya pembahasan.
                     </p>
                 </div>
                 <div>
-                    <a href="/exam/reading?exam=ielts_academic" class="inline-flex items-center gap-1 text-xs font-bold text-[#3B38D0] hover:underline">
-                        <span>Read passage</span>
-                        <span>→</span>
+                    <a href="/exam/reading?exam=ielts_academic" class="inline-flex items-center gap-1 text-xs font-semibold text-[#3B38D0] hover:underline">
+                        <span>Mulai membaca</span>
+                        <i class="ic ic-arrow"></i>
                     </a>
                 </div>
             </div>
 
-            <!-- Card 2: Writing Task -->
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+            <!-- Card 2: Writing -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 flex flex-col justify-between space-y-4">
                 <div class="space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-[#EEF0FF] text-[#3B38D0]">
-                            Writing Task
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#EEF0FF] text-[#3B38D0]">
+                            Writing
                         </span>
-                        <span class="text-xs font-medium text-slate-400">40 min · IELTS Academic</span>
+                        <span class="text-xs font-medium text-slate-400">40 menit, IELTS Academic</span>
                     </div>
-                    <h4 class="text-base sm:text-lg font-extrabold text-slate-900">Remote Work Essay</h4>
-                    <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                        Build a clear 4-paragraph opinion essay with instant AI coherence and grammar feedback.
+                    <h4 class="text-base sm:text-lg font-semibold text-slate-900">Tulis esai pendapat</h4>
+                    <p class="text-sm text-slate-500 leading-relaxed">
+                        AI memberi perkiraan band dan koreksi per kalimat.
                     </p>
                 </div>
                 <div>
-                    <a href="/exam/writing" class="inline-flex items-center gap-1 text-xs font-bold text-[#3B38D0] hover:underline">
-                        <span>Draft response</span>
-                        <span>→</span>
+                    <a href="/exam/writing" class="inline-flex items-center gap-1 text-xs font-semibold text-[#3B38D0] hover:underline">
+                        <span>Pilih soal</span>
+                        <i class="ic ic-arrow"></i>
                     </a>
                 </div>
             </div>

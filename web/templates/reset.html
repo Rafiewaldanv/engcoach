@@ -1,28 +1,35 @@
 {{template "layout" .}}
 
 {{define "content"}}
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
 <script src="/static/auth.js"></script>
-<div class="flex-1 flex items-center justify-center p-4" x-data="authPage('reset')">
-    <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
-        <div class="space-y-1">
-            <a href="/" class="text-sm font-semibold text-[#3B38D0]">EngCoach</a>
-            <h1 class="text-2xl font-bold text-slate-900">Buat password baru</h1>
-            <p class="text-sm text-slate-600">Setelah ini, semua perangkat lain harus masuk lagi</p>
-        </div>
+<div class="flex-1 grid lg:grid-cols-2" x-data="authPage('reset')">
+    <div class="flex flex-col bg-white px-5 sm:px-10 py-6">
+        <a href="/" class="self-start flex items-center gap-3 font-semibold text-slate-900"><span class="brand-mark" aria-hidden="true"></span>EngCoach</a>
+        <div class="flex-1 flex items-center justify-center py-10">
+            <div class="w-full max-w-sm space-y-6">
+                <div class="space-y-2">
+                    <h1 class="text-3xl font-semibold tracking-tight text-slate-900">Password baru</h1>
+                    <p class="text-base text-slate-600">Perangkat lain harus masuk lagi setelah ini</p>
+                </div>
+                {{template "authError"}}
 
-        {{template "authError"}}
+                <form x-show="token && !done" @submit.prevent="submit($el)" class="space-y-5">
+                    <div class="space-y-2">
+                        <label for="password" class="block text-sm font-medium text-slate-700">Password baru</label>
+                        {{template "authPassword" "new"}}
+                    </div>
+                    <button type="submit" :disabled="loading" class="w-full h-12 px-4 text-sm font-semibold text-white bg-[#3B38D0] rounded-lg hover:bg-indigo-800 disabled:opacity-60 transition-colors" x-text="loading ? 'Sedang menyimpan' : 'Simpan password'">Simpan password</button>
+                </form>
+                <p x-show="!token" style="display:none" class="text-sm text-slate-700">Tautan ini tidak lengkap. <a href="/forgot" class="font-semibold text-[#3B38D0] hover:underline">Minta tautan baru</a></p>
+                <p x-show="done" style="display:none" role="status" class="text-sm font-semibold text-emerald-700">Password baru tersimpan. Silakan masuk.</p>
 
-        <form x-show="token && !done" @submit.prevent="submit($el)" class="space-y-4">
-            <div class="space-y-2">
-                <label for="password" class="block text-sm font-medium text-slate-700">Password baru</label>
-                {{template "authPassword" "new"}}
+                <p class="text-sm text-slate-600"><a href="/login" class="font-semibold text-[#3B38D0] hover:underline">Ke halaman masuk</a></p>
             </div>
-            <button type="submit" :disabled="loading" class="w-full min-h-[44px] px-4 text-sm font-semibold text-white bg-[#3B38D0] rounded-lg hover:bg-indigo-800 disabled:opacity-60 transition-colors" x-text="loading ? 'Sedang menyimpan' : 'Simpan password'">Simpan password</button>
-        </form>
-        <p x-show="!token" style="display:none" class="text-sm text-slate-700">Tautan ini tidak lengkap. <a href="/forgot" class="font-semibold text-[#3B38D0] hover:underline">Minta tautan baru</a></p>
-        <p x-show="done" style="display:none" role="status" class="text-sm font-semibold text-emerald-700">Password baru tersimpan. Silakan masuk.</p>
-
-        <p class="text-center text-sm text-slate-600"><a href="/login" class="font-semibold text-[#3B38D0] hover:underline">Ke halaman masuk</a></p>
+        </div>
+    </div>
+    <div class="hidden lg:flex items-center justify-center bg-[#2E2BB0] p-12 xl:p-16">
+        <div class="w-full max-w-lg">{{template "correctionPaper"}}</div>
     </div>
 </div>
 {{end}}

@@ -84,7 +84,7 @@ type ExamActivity struct {
 func (r *ExamRepository) GetExamActivity(ctx context.Context, userID int64, examID string) (*ExamActivity, error) {
 	act := &ExamActivity{Week: []ExamDay{}, Today: map[string]int{}}
 	rows, err := r.db.Query(ctx, `
-        SELECT to_char(d, 'Dy'), ROUND(AVG(`+sectionScoreSQL+`)::numeric, 1)::float8, COALESCE(SUM(a.duration_sec), 0)::float8 / 3600
+        SELECT (ARRAY['Min','Sen','Sel','Rab','Kam','Jum','Sab'])[EXTRACT(DOW FROM d)::int + 1], ROUND(AVG(`+sectionScoreSQL+`)::numeric, 1)::float8, COALESCE(SUM(a.duration_sec), 0)::float8 / 3600
         FROM generate_series(CURRENT_DATE - 6, CURRENT_DATE, INTERVAL '1 day') d
         LEFT JOIN attempts a ON a.created_at::date = d::date AND a.user_id = $1 AND a.exam_id = $2
         GROUP BY d ORDER BY d

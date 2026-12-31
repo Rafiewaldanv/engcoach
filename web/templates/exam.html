@@ -6,32 +6,24 @@
 <div class="space-y-6" x-data="examPrepApp()">
     <!-- TOP HEADER: Title + Segmented Control IELTS / TOEFL -->
     <div class="flex items-center justify-between gap-3">
-        <div>
-            <div class="flex items-center gap-2">
-                <span class="text-xl sm:text-2xl">🎓</span>
-                <h2 class="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight">Exam Prep</h2>
-            </div>
-            <p class="hidden sm:block text-xs text-slate-500 mt-0.5">
-                Structured drills, mock tests, and band score tracking
-            </p>
-        </div>
+        <p class="text-sm text-slate-600">Latihan per bagian, simulasi, dan perkiraan skor</p>
 
         <!-- Segmented Control IELTS / TOEFL -->
-        <div class="inline-flex items-center p-1 rounded-full bg-[#ECEEF2] border border-slate-200/80">
+        <div class="inline-flex items-center p-1 rounded-lg bg-[#ECEEF2] border border-slate-200/80">
             <button type="button"
                     @click="selectExam('ielts_academic')"
                     :class="selectedExam === 'ielts_academic'
-                        ? 'bg-[#785819] text-white shadow-sm'
+                        ? 'bg-[#3B38D0] text-white '
                         : 'text-slate-600 hover:text-slate-900'"
-                    class="px-4 py-1.5 rounded-full text-xs font-extrabold transition">
+                    class="px-4 py-1.5 rounded-lg text-xs font-semibold transition">
                 IELTS
             </button>
             <button type="button"
                     @click="selectExam('toefl_ibt')"
                     :class="selectedExam === 'toefl_ibt'
-                        ? 'bg-[#785819] text-white shadow-sm'
+                        ? 'bg-[#3B38D0] text-white '
                         : 'text-slate-600 hover:text-slate-900'"
-                    class="px-4 py-1.5 rounded-full text-xs font-extrabold transition">
+                    class="px-4 py-1.5 rounded-lg text-xs font-semibold transition">
                 TOEFL
             </button>
         </div>
@@ -42,23 +34,23 @@
         <!-- LEFT / CENTER COLUMN -->
         <div class="lg:col-span-8 space-y-6">
             <!-- AMBER-CORAL GRADIENT TARGET CARD -->
-            <div class="rounded-3xl bg-gradient-to-r from-[#F59E0B] via-[#F97316] to-[#F43F5E] p-5 sm:p-7 text-slate-900 shadow-sm space-y-5">
+            <div class="rounded-2xl panel-ink bg-[#3B38D0] p-5 sm:p-7 text-slate-900 space-y-5">
                 <!-- Top Pills -->
                 <div class="flex items-center justify-between gap-2">
-                    <span class="px-3.5 py-1 rounded-full bg-white/90 text-slate-900 text-xs font-extrabold shadow-xs"
+                    <span class="px-3.5 py-1 rounded-full bg-white/90 text-slate-900 text-xs font-semibold"
                           x-text="'Target: ' + examConfig.targetLabel"></span>
-                    <span class="px-3.5 py-1 rounded-full bg-white/90 text-emerald-700 text-xs font-extrabold shadow-xs"
+                    <span class="px-3.5 py-1 rounded-full bg-white/90 text-emerald-700 text-xs font-semibold"
                           x-text="examConfig.deltaLabel"></span>
                 </div>
 
                 <!-- Score & Percentage -->
                 <div class="flex items-end justify-between gap-4 pt-1">
                     <div>
-                        <p class="text-xs font-semibold text-slate-900/80">Current estimate</p>
-                        <p class="text-4xl sm:text-5xl font-extrabold text-slate-950 tracking-tight mt-0.5"
+                        <p class="text-xs font-semibold text-slate-900/80">Perkiraan skor sekarang</p>
+                        <p class="text-4xl sm:text-5xl font-semibold text-slate-950 tracking-tight mt-0.5"
                            x-text="currentOverall"></p>
                     </div>
-                    <span class="text-xl sm:text-2xl font-extrabold text-slate-950"
+                    <span class="text-xl sm:text-2xl font-semibold text-slate-950"
                           x-text="overallPercent + '%'"></span>
                 </div>
 
@@ -71,37 +63,37 @@
 
             <!-- SKILL BREAKDOWN SECTION -->
             <div class="space-y-3.5">
-                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Skill Breakdown</h3>
+                <h3 class="text-sm sm:text-base font-semibold text-slate-900">Latihan per bagian</h3>
 
                 <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
                     <template x-for="skill in skillCards" :key="skill.key">
-                        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col justify-between space-y-3 hover:border-amber-300 transition">
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 flex flex-col justify-between space-y-3 hover:border-indigo-300 transition">
                             <!-- Top Row: Icon + Delta -->
                             <div class="flex items-center justify-between gap-1">
-                                <div :class="skill.iconBg" class="w-8 h-8 rounded-xl flex items-center justify-center text-sm" x-text="skill.icon"></div>
+                                <div :class="skill.iconBg" class="w-8 h-8 rounded-lg flex items-center justify-center"><i class="ic" :class="skill.icon"></i></div>
                                 <span :class="skill.deltaPositive ? 'text-emerald-600' : 'text-slate-400'"
-                                      class="text-[11px] font-bold"
+                                      class="text-xs font-semibold"
                                       x-text="skill.delta"></span>
                             </div>
 
                             <!-- Skill Name & Band Score -->
                             <div>
                                 <p class="text-xs font-medium text-slate-500" x-text="skill.label"></p>
-                                <p class="text-2xl font-extrabold text-slate-900 mt-0.5" x-text="skill.scoreDisplay"></p>
+                                <p class="text-2xl font-semibold text-slate-900 mt-0.5" x-text="skill.scoreDisplay"></p>
                             </div>
 
                             <!-- Mini Amber Progress Bar -->
                             <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                                <div class="h-full rounded-full bg-[#F59E0B] transition-all duration-500"
+                                <div class="h-full rounded-full bg-[#3B38D0] transition-all duration-500"
                                      :style="'width:' + skill.percent + '%'"></div>
                             </div>
 
                             <!-- Practice Link -->
                             <a :href="'/exam/practice?exam=' + selectedExam + '&section=' + skill.key"
                                @click.prevent="triggerPractice(skill.key)"
-                               class="inline-flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-[#785819] pt-0.5 transition">
-                                <span>Practice</span>
-                                <span>›</span>
+                               class="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-[#3B38D0] pt-0.5 transition">
+                                <span>Latihan</span>
+                                <i class="ic ic-arrow"></i>
                             </a>
                         </div>
                     </template>
@@ -110,9 +102,9 @@
 
             <!-- BOTTOM 2-COL ROW: TODAY'S STUDY PLAN + START MINI MOCK TEST -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
-                <!-- Today's Study Plan Card -->
-                <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between space-y-4">
-                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Today's Study Plan</h3>
+                <!-- Rencana hari ini Card -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 flex flex-col justify-between space-y-4">
+                    <h3 class="text-sm sm:text-base font-semibold text-slate-900">Rencana hari ini</h3>
 
                     <div class="relative space-y-4">
                         <template x-for="(item, idx) in studyPlanItems" :key="idx">
@@ -120,51 +112,51 @@
                                  class="flex items-start justify-between gap-3 p-3 rounded-2xl border border-slate-100 bg-[#FAFAFC] hover:bg-white cursor-pointer transition">
                                 <div class="flex items-start gap-2.5 min-w-0">
                                     <!-- Status Dot -->
-                                    <span :class="item.done ? 'bg-emerald-500' : 'bg-amber-400'"
+                                    <span :class="item.done ? 'bg-emerald-500' : 'bg-slate-400'"
                                           class="w-2 h-2 rounded-full mt-1.5 shrink-0"></span>
 
                                     <!-- Check Circle -->
                                     <div :class="item.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300 text-transparent'"
-                                         class="w-4 h-4 rounded-full border flex items-center justify-center text-[10px] font-bold mt-0.5 shrink-0 transition">
-                                        ✓
+                                         class="w-4 h-4 rounded-full border flex items-center justify-center text-xs font-semibold mt-0.5 shrink-0 transition">
+                                        <i x-show="item.done" class="ic ic-check !w-3.5 !h-3.5"></i>
                                     </div>
 
                                     <div class="min-w-0">
                                         <p :class="item.done ? 'line-through text-slate-400' : 'text-slate-900'"
-                                           class="text-xs font-bold truncate"
+                                           class="text-xs font-semibold truncate"
                                            x-text="item.title"></p>
-                                        <p class="text-[11px] text-slate-400 mt-0.5" x-text="item.subtitle"></p>
+                                        <p class="text-xs text-slate-400 mt-0.5" x-text="item.subtitle"></p>
                                     </div>
                                 </div>
 
-                                <span :class="item.done ? 'bg-[#E6F7EE] text-emerald-700' : 'bg-[#FEF3C7] text-amber-800'"
-                                      class="px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0"
-                                      x-text="item.done ? 'Done' : item.badge"></span>
+                                <span :class="item.done ? 'bg-[#E6F7EE] text-emerald-700' : 'bg-slate-100 text-slate-700'"
+                                      class="px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0"
+                                      x-text="item.done ? 'Selesai' : item.badge"></span>
                             </div>
                         </template>
                     </div>
                 </div>
 
-                <!-- Dark Navy Start Mini Mock Test Card -->
-                <div class="rounded-3xl bg-[#0B132B] text-white p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+                <!-- Dark Navy Simulasi singkat Card -->
+                <div class="rounded-2xl panel-ink bg-[#3B38D0] text-white p-5 sm:p-6 flex flex-col justify-between space-y-4">
                     <div class="space-y-2.5">
-                        <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-amber-300 text-[11px] font-bold">
-                            Timed Simulation
+                        <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-slate-700 text-xs font-semibold">
+                            Simulasi berwaktu
                         </span>
-                        <h3 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
-                            <span>🧪</span>
-                            <span>Start Mini Mock Test</span>
+                        <h3 class="text-lg sm:text-xl font-semibold tracking-tight flex items-center gap-2">
+                            
+                            <span>Simulasi singkat</span>
                         </h3>
                         <p class="text-xs text-slate-300 leading-relaxed">
-                            Reading + Listening · 20 min · Instant band score &amp; explanation
+                            Reading dan Listening, 20 menit, langsung dapat skor dan pembahasan
                         </p>
                     </div>
 
                     <div class="pt-1">
                         <button type="button"
                                 @click="startMiniMock()"
-                                class="w-full sm:w-auto px-6 py-3 rounded-full bg-[#FBBF24] hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-sm transition inline-flex items-center justify-center gap-2">
-                            <span>Start Mock Test</span>
+                                class="w-full sm:w-auto px-6 py-3 rounded-lg bg-white hover:bg-indigo-50 text-slate-950 font-semibold text-sm transition inline-flex items-center justify-center gap-2">
+                            <span>Mulai simulasi</span>
                             <span>→</span>
                         </button>
                     </div>
@@ -175,10 +167,10 @@
         <!-- RIGHT SIDEBAR (Desktop) / BOTTOM CARDS (Mobile) -->
         <div class="lg:col-span-4 space-y-5">
             <!-- Band Prediction Card -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-4">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-extrabold text-slate-900">Band Prediction</h3>
-                    <span class="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#785819] text-[10px] font-extrabold uppercase"
+                    <h3 class="text-sm font-semibold text-slate-900">Perkiraan skor</h3>
+                    <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-[#3B38D0] text-xs font-semibold"
                           x-text="examConfig.shortTag"></span>
                 </div>
 
@@ -186,15 +178,15 @@
                 <div class="flex flex-col items-center justify-center py-2">
                     <div class="relative w-28 h-28 flex items-center justify-center">
                         <svg class="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
-                            <circle cx="50" cy="50" r="40" fill="none" stroke="#F1F5F9" stroke-width="10"/>
-                            <circle cx="50" cy="50" r="40" fill="none" stroke="#F59E0B" stroke-width="10"
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="rgb(148 163 184 / .25)" stroke-width="10"/>
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#3B38D0" stroke-width="10"
                                     stroke-linecap="round"
                                     :stroke-dasharray="251.2"
                                     :stroke-dashoffset="251.2 - (251.2 * (overallPercent / 100))"/>
                         </svg>
                         <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                            <span class="text-2xl font-extrabold text-slate-900 leading-none" x-text="currentOverall"></span>
-                            <span class="text-[10px] font-semibold text-slate-400 mt-1" x-text="'Goal ' + examConfig.targetScore"></span>
+                            <span class="text-2xl font-semibold text-slate-900 leading-none" x-text="currentOverall"></span>
+                            <span class="text-xs font-semibold text-slate-400 mt-1" x-text="'Target ' + examConfig.targetScore"></span>
                         </div>
                     </div>
                 </div>
@@ -204,10 +196,10 @@
             </div>
 
             <!-- Progress This Week (Chart.js Line Chart) -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-3">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-3">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-extrabold text-slate-900">Progress this week</h3>
-                    <span class="text-xs font-bold text-[#D97706]"><span x-text="activity.week_hours.toFixed(1) + ' hrs logged'"></span></span>
+                    <h3 class="text-sm font-semibold text-slate-900">Skor minggu ini</h3>
+                    <span class="text-xs font-semibold text-[#475569]"><span x-text="activity.week_hours.toFixed(1) + ' jam'"></span></span>
                 </div>
 
                 <div class="relative h-32 w-full">
@@ -219,13 +211,16 @@
 
     <!-- Stub Toast Banner -->
     <div x-show="toastMessage" x-transition
-         class="fixed bottom-20 md:bottom-6 right-4 sm:right-8 z-40 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center justify-between gap-3 text-xs">
+         class="fixed bottom-20 md:bottom-6 right-4 sm:right-8 z-40 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl flex items-center justify-between gap-3 text-xs">
         <span x-text="toastMessage"></span>
-        <button type="button" @click="toastMessage = ''" class="text-slate-400 hover:text-white font-bold">✕</button>
+        <button type="button" @click="toastMessage = ''" class="text-slate-400 hover:text-white font-semibold"><i class="ic ic-x"></i></button>
     </div>
 </div>
 
 <script>
+// Target dari rencana belajar bila ada, selain itu target umum.
+const ieltsTarget = {{if and .Dash (eq .Dash.ExamLabel "IELTS Academic")}}{{.Dash.TargetBandStr}}{{else}}'7.0'{{end}};
+const toeflTarget = {{if and .Dash (eq .Dash.ExamLabel "TOEFL iBT")}}{{.Dash.TargetBandStr}}{{else}}'105'{{end}};
 let examWeeklyChart = null;
 
 function examPrepApp() {
@@ -236,10 +231,10 @@ function examPrepApp() {
         activity: { week: [], week_hours: 0, today: {}, total: 0 },
         get studyPlanItems() {
             const today = this.activity.today || {};
-            const item = (key, title, subtitle) => ({ key, title, subtitle, badge: 'Start', done: (today[key] || 0) > 0 });
+            const item = (key, title, subtitle) => ({ key, title, subtitle, badge: 'Mulai', done: (today[key] || 0) > 0 });
             return [
-                item('reading', 'Reading passage · 20 min', this.examConfig.shortTag + ' · 1 passage'),
-                item('listening', 'Listening · 10 min', this.examConfig.shortTag + ' · 1 recording')
+                item('reading', 'Reading, 20 menit', this.examConfig.shortTag + ', 1 bacaan'),
+                item('listening', 'Listening, 10 menit', this.examConfig.shortTag + ', 1 rekaman')
             ];
         },
 
@@ -247,11 +242,10 @@ function examPrepApp() {
             if (this.selectedExam === 'toefl_ibt') {
                 return {
                     shortTag: 'TOEFL',
-                    targetLabel: 'TOEFL 105',
-                    targetScore: '105',
-                    deltaLabel: this.activity.total + ' practices done',
-                    paceText: this.activity.total ? 'Average of your saved practice scores' : 'Finish one practice to see your estimate',
-                    defaults: { reading: 26, listening: 25, writing: 23, speaking: 24 },
+                    targetLabel: 'TOEFL ' + toeflTarget,
+                    targetScore: toeflTarget,
+                    deltaLabel: this.activity.total + ' latihan selesai',
+                    paceText: this.activity.total ? 'Rata-rata dari skor latihanmu' : 'Selesaikan satu latihan untuk melihat perkiraan skor',
                     maxSection: 30,
                     overallFallback: '—',
                     percentFallback: 0
@@ -259,11 +253,10 @@ function examPrepApp() {
             }
             return {
                 shortTag: 'IELTS',
-                targetLabel: 'IELTS 7.0',
-                targetScore: '7.0',
-                deltaLabel: this.activity.total + ' practices done',
-                paceText: this.activity.total ? 'Average of your saved practice scores' : 'Finish one practice to see your estimate',
-                defaults: { reading: 7.0, listening: 6.5, writing: 6.0, speaking: 6.5 },
+                targetLabel: 'IELTS ' + ieltsTarget,
+                targetScore: ieltsTarget,
+                deltaLabel: this.activity.total + ' latihan selesai',
+                paceText: this.activity.total ? 'Rata-rata dari skor latihanmu' : 'Selesaikan satu latihan untuk melihat perkiraan skor',
                 maxSection: 9.0,
                 overallFallback: '—',
                 percentFallback: 0
@@ -288,10 +281,10 @@ function examPrepApp() {
             const cfg = this.examConfig;
             const p = this.apiProgress;
             const defs = [
-                { key: 'reading', label: 'Reading', icon: '📖', iconBg: 'bg-indigo-50 text-indigo-600', delta: (this.activity.today.reading || 0) + ' today', deltaPositive: (this.activity.today.reading || 0) > 0 },
-                { key: 'listening', label: 'Listening', icon: '🎧', iconBg: 'bg-sky-50 text-sky-600', delta: (this.activity.today.listening || 0) + ' today', deltaPositive: (this.activity.today.listening || 0) > 0 },
-                { key: 'writing', label: 'Writing', icon: '✍️', iconBg: 'bg-amber-50 text-amber-600', delta: (this.activity.today.writing || 0) + ' today', deltaPositive: (this.activity.today.writing || 0) > 0 },
-                { key: 'speaking', label: 'Speaking', icon: '🗣️', iconBg: 'bg-purple-50 text-purple-600', delta: (this.activity.today.speaking || 0) + ' today', deltaPositive: (this.activity.today.speaking || 0) > 0 }
+                { key: 'reading', label: 'Reading', icon: 'ic-book', iconBg: 'bg-[#EEF0FF] text-[#3B38D0]', delta: (this.activity.today.reading || 0) + ' hari ini', deltaPositive: (this.activity.today.reading || 0) > 0 },
+                { key: 'listening', label: 'Listening', icon: 'ic-headphones', iconBg: 'bg-[#EEF0FF] text-[#3B38D0]', delta: (this.activity.today.listening || 0) + ' hari ini', deltaPositive: (this.activity.today.listening || 0) > 0 },
+                { key: 'writing', label: 'Writing', icon: 'ic-pencil', iconBg: 'bg-[#EEF0FF] text-[#3B38D0]', delta: (this.activity.today.writing || 0) + ' hari ini', deltaPositive: (this.activity.today.writing || 0) > 0 },
+                { key: 'speaking', label: 'Speaking', icon: 'ic-mic', iconBg: 'bg-[#EEF0FF] text-[#3B38D0]', delta: (this.activity.today.speaking || 0) + ' hari ini', deltaPositive: (this.activity.today.speaking || 0) > 0 }
             ];
 
             return defs.map(item => {
@@ -354,14 +347,14 @@ function examPrepApp() {
                     labels: this.activity.week.map(d => d.label),
                     datasets: [{
                         data: dataPoints,
-                        borderColor: '#F59E0B',
-                        backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                        borderColor: '#3B38D0',
+                        backgroundColor: 'rgba(59, 56, 208, 0.08)',
                         borderWidth: 2.5,
                         tension: 0.35,
                         fill: true,
                         spanGaps: true,
                         pointRadius: [3, 3, 3, 3, 3, 3, 5],
-                        pointBackgroundColor: ['#F59E0B', '#F59E0B', '#F59E0B', '#F59E0B', '#F59E0B', '#F59E0B', '#10B981'],
+                        pointBackgroundColor: ['#3B38D0', '#3B38D0', '#3B38D0', '#3B38D0', '#3B38D0', '#3B38D0', '#10B981'],
                         pointBorderColor: '#FFFFFF',
                         pointBorderWidth: 1.5
                     }]

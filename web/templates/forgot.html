@@ -1,28 +1,35 @@
 {{template "layout" .}}
 
 {{define "content"}}
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
 <script src="/static/auth.js"></script>
-<div class="flex-1 flex items-center justify-center p-4" x-data="authPage('forgot')">
-    <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
-        <div class="space-y-1">
-            <a href="/" class="text-sm font-semibold text-[#3B38D0]">EngCoach</a>
-            <h1 class="text-2xl font-bold text-slate-900">Lupa password</h1>
-            <p class="text-sm text-slate-600">Kami kirim tautan untuk membuat password baru</p>
+<div class="flex-1 grid lg:grid-cols-2" x-data="authPage('forgot')">
+    <div class="flex flex-col bg-white px-5 sm:px-10 py-6">
+        <a href="/" class="self-start flex items-center gap-3 font-semibold text-slate-900"><span class="brand-mark" aria-hidden="true"></span>EngCoach</a>
+        <div class="flex-1 flex items-center justify-center py-10">
+            <div class="w-full max-w-sm space-y-6">
+                <div class="space-y-2">
+                    <h1 class="text-3xl font-semibold tracking-tight text-slate-900">Lupa password</h1>
+                    <p class="text-base text-slate-600">Masukkan email akunmu untuk membuat password baru</p>
+                </div>
+                {{template "authError"}}
+
+                <form x-show="!sent" @submit.prevent="submit($el)" class="space-y-5">
+                    {{template "authEmail"}}
+                    <button type="submit" :disabled="loading" class="w-full h-12 px-4 text-sm font-semibold text-white bg-[#3B38D0] rounded-lg hover:bg-indigo-800 disabled:opacity-60 transition-colors" x-text="loading ? 'Sedang memproses' : 'Lanjut'">Lanjut</button>
+                </form>
+                <div x-show="sent" style="display:none" role="status" class="space-y-2 text-sm text-slate-700">
+                    <p class="font-semibold text-slate-900" x-text="emailed ? 'Periksa email kamu' : 'Email tidak dikirim'"></p>
+                    <p x-show="!emailed">Pengiriman email belum diatur di server ini. Hubungi pengelola app.</p>
+                    <p x-show="emailed">Kalau email itu terdaftar, tautannya segera sampai dan berlaku 30 menit. Lihat juga folder spam. Belum ada setelah satu menit? Muat ulang halaman ini dan kirim lagi.</p>
+                </div>
+
+                <p class="text-sm text-slate-600"><a href="/login" class="font-semibold text-[#3B38D0] hover:underline">Kembali ke halaman masuk</a></p>
+            </div>
         </div>
-
-        {{template "authError"}}
-
-        <form x-show="!sent" @submit.prevent="submit($el)" class="space-y-4">
-            {{template "authEmail"}}
-            <button type="submit" :disabled="loading" class="w-full min-h-[44px] px-4 text-sm font-semibold text-white bg-[#3B38D0] rounded-lg hover:bg-indigo-800 disabled:opacity-60 transition-colors" x-text="loading ? 'Sedang mengirim' : 'Kirim tautan'">Kirim tautan</button>
-        </form>
-        <div x-show="sent" style="display:none" role="status" class="space-y-2 text-sm text-slate-700">
-            <p class="font-semibold text-slate-900" x-text="emailed ? 'Periksa email kamu' : 'Email tidak dikirim'"></p>
-            <p x-show="!emailed">Pengiriman email belum diatur. Isi SMTP_USER dan SMTP_PASSWORD di file .env, lalu nyalakan ulang app. Untuk sekarang, tautannya ada di jendela server.</p>
-            <p x-show="emailed">Kalau email itu terdaftar, tautannya segera sampai dan berlaku 30 menit. Lihat juga folder spam. Belum ada setelah satu menit? Muat ulang halaman ini dan kirim lagi.</p>
-        </div>
-
-        <p class="text-center text-sm text-slate-600"><a href="/login" class="font-semibold text-[#3B38D0] hover:underline">Kembali ke halaman masuk</a></p>
+    </div>
+    <div class="hidden lg:flex items-center justify-center bg-[#2E2BB0] p-12 xl:p-16">
+        <div class="w-full max-w-lg">{{template "correctionPaper"}}</div>
     </div>
 </div>
 {{end}}

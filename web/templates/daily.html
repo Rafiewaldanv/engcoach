@@ -13,12 +13,12 @@
         <div class="lg:col-span-7 space-y-5">
 
             <!-- 2. HERO SCENARIO CARD (ROYAL INDIGO) -->
-            <div class="dp-hero rounded-[28px] bg-gradient-to-br from-[#4F46E5] via-[#4338CA] to-[#3730A3] p-5 sm:p-7 text-white shadow-lg space-y-6">
+            <div class="dp-hero rounded-2xl panel-ink bg-[#3B38D0] p-5 sm:p-7 text-white space-y-6">
                 <!-- Top Metadata Badges -->
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <span class="px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-xs text-white text-xs font-bold"
-                          x-text="'Level: ' + activeScenario.level"></span>
-                    <span class="px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-xs text-white text-xs font-bold">
+                    <span class="px-3.5 py-1 rounded-full bg-white/15 text-white text-xs font-semibold"
+                          x-text="activeScenario.level"></span>
+                    <span class="px-3.5 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">
                         <span class="hidden sm:inline" x-text="activeScenario.duration + ' · ' + activeScenario.focusBadge"></span>
                         <span class="sm:hidden" x-text="activeScenario.duration"></span>
                     </span>
@@ -26,95 +26,74 @@
 
                 <!-- Center Icon + Title + Subtitle -->
                 <div class="flex flex-col sm:flex-row items-center text-center sm:text-left gap-4 sm:gap-5 py-1">
-                    <div class="dp-hero-icon w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl bg-white text-[#4338CA] flex items-center justify-center text-3xl shadow-md shrink-0"
-                         x-text="activeScenario.icon"></div>
+                    <div class="dp-hero-icon w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl bg-white text-[#3B38D0] flex items-center justify-center text-3xl shrink-0"><i class="ic !w-7 !h-7" :class="activeScenario.icon"></i></div>
                     <div class="space-y-1">
-                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight"
+                        <h2 class="text-2xl sm:text-3xl font-semibold text-white tracking-tight leading-tight"
                             x-text="activeScenario.title"></h2>
-                        <p class="text-xs sm:text-sm text-indigo-100 font-medium"
+                        <p class="text-sm text-indigo-100 font-medium"
                            x-text="activeScenario.subtitle"></p>
                     </div>
                 </div>
 
                 <!-- Bottom Stepper + CTA Button (Responsive: Stacked di HP, Sejajar di Desktop) -->
                 <div class="pt-3 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <!-- Step Dots -->
-                    <div class="flex flex-col items-center sm:items-start gap-1.5">
-                        <div class="flex items-center gap-1.5">
-                            <template x-for="(st, idx) in activeScenario.steps" :key="idx">
-                                <div class="flex items-center gap-1.5">
-                                    <button type="button"
-                                            @click="currentStep = idx + 1"
-                                            :class="(idx + 1) === currentStep
-                                                ? 'bg-emerald-400 ring-4 ring-emerald-400/25 scale-110'
-                                                : ((idx + 1) < currentStep ? 'bg-emerald-300' : 'bg-white/30')"
-                                            class="w-2.5 h-2.5 rounded-full transition cursor-pointer"></button>
-                                    <span x-show="idx < activeScenario.steps.length - 1"
-                                          class="w-5 h-[2px] bg-white/25 rounded-full"></span>
-                                </div>
-                            </template>
-                        </div>
-                        <p class="text-[11px] font-semibold text-indigo-100"
-                           x-text="'Step ' + currentStep + ' of ' + activeScenario.steps.length + ' · ' + currentStepLabel()"></p>
-                    </div>
-
-                    <!-- Start Conversation Button -->
+                    <!-- Mulai percakapan Button -->
                     <a :href="'/chat?scenario=' + encodeURIComponent(activeScenario.id)"
-                       class="dp-hero-btn w-full sm:w-auto px-6 py-3 rounded-full bg-white hover:bg-indigo-50 text-[#3730A3] text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 shadow-md">
-                        <span>Start Conversation</span>
-                        <span>→</span>
+                       class="dp-hero-btn w-full sm:w-auto px-6 py-3 rounded-lg bg-white hover:bg-indigo-50 text-[#3B38D0] text-sm font-semibold transition flex items-center justify-center gap-2">
+                        <span>Mulai percakapan</span>
+                        <i class="ic ic-arrow"></i>
                     </a>
                 </div>
             </div>
 
             <!-- 3. WHY THIS SCENARIO? (Tampil di posisi ini pada HP, tersembunyi di Desktop karena pindah ke kanan) -->
-            <div class="lg:hidden dp-card rounded-3xl bg-white border border-slate-200/80 p-5 shadow-sm space-y-3"
+            <div class="lg:hidden dp-card rounded-2xl bg-white border border-slate-200/80 p-5 space-y-3"
                  x-data="{ openWhy: true }">
                 <button type="button"
                         @click="openWhy = !openWhy"
                         class="w-full flex items-center justify-between gap-2 text-left cursor-pointer">
                     <div class="flex items-center gap-2.5">
-                        <span class="w-7 h-7 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs">💡</span>
-                        <h3 class="text-sm font-extrabold text-slate-900">Why this scenario?</h3>
+                        <span class="w-7 h-7 rounded-full bg-indigo-50 text-[#3B38D0] flex items-center justify-center text-xs"><i class="ic ic-bulb"></i></span>
+                        <h3 class="text-sm font-semibold text-slate-900">Kenapa skenario ini?</h3>
                     </div>
-                    <span class="text-xs text-slate-400 transition-transform" :class="openWhy ? 'rotate-180' : ''">⌄</span>
+                    
                 </button>
                 <div x-show="openWhy" class="space-y-3 pt-1">
                     <p class="text-xs text-slate-600 leading-relaxed" x-text="activeScenario.why"></p>
                     <div class="flex flex-wrap gap-2">
-                        <span class="dp-tag-rose px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-[11px] font-bold"
+                        <span class="dp-tag-indigo px-3 py-1 rounded-full bg-indigo-50 text-[#3B38D0] text-xs font-semibold"
                               x-text="activeScenario.tags[0]"></span>
-                        <span class="dp-tag-indigo px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold"
+                        <span class="dp-tag-indigo px-3 py-1 rounded-full bg-indigo-50 text-[#3B38D0] text-xs font-semibold"
                               x-text="activeScenario.tags[1]"></span>
                     </div>
                 </div>
             </div>
 
             <!-- 4. KEY PHRASES YOU'LL USE -->
-            <div class="dp-card rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="dp-card rounded-2xl bg-white border border-slate-200/80 p-5 sm:p-6 space-y-4">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5">
-                        <span class="w-7 h-7 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs">💬</span>
-                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Key Phrases You'll Use</h3>
+                        <span class="w-7 h-7 rounded-full bg-[#EEF0FF] text-[#3B38D0] flex items-center justify-center text-xs"><i class="ic ic-message"></i></span>
+                        <h3 class="text-sm sm:text-base font-semibold text-slate-900">Kalimat yang akan dipakai</h3>
                     </div>
                     <span class="text-xs font-semibold text-slate-400"
-                          x-text="activeScenario.phrases.length + ' expressions'"></span>
+                          x-text="activeScenario.phrases.length + ' kalimat'"></span>
                 </div>
 
                 <div class="space-y-3">
                     <template x-for="(phrase, pIdx) in activeScenario.phrases" :key="pIdx">
                         <div class="dp-subcard rounded-2xl bg-slate-50/90 border border-slate-200/70 p-3.5 sm:p-4 flex items-center justify-between gap-3">
                             <div class="min-w-0 space-y-0.5">
-                                <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug"
+                                <p class="text-sm font-semibold text-slate-900 leading-snug"
                                    x-text="'&quot;' + phrase.en + '&quot;'"></p>
-                                <p class="text-[11px] sm:text-xs text-slate-500 leading-snug"
+                                <p class="text-xs text-slate-500 leading-snug"
                                    x-text="phrase.id + ' · ' + phrase.note"></p>
                             </div>
                             <button type="button"
                                     @click="speakPhrase(phrase.en)"
-                                    class="w-9 h-9 rounded-full bg-indigo-100 hover:bg-indigo-600 text-indigo-600 hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
-                                    title="Listen pronunciation">
-                                🔊
+                                    class="w-9 h-9 rounded-full bg-indigo-100 hover:bg-indigo-600 text-[#3B38D0] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+                                    aria-label="Dengarkan">
+                                <i class="ic ic-volume"></i>
                             </button>
                         </div>
                     </template>
@@ -128,59 +107,29 @@
         <div class="lg:col-span-5 space-y-5">
 
             <!-- 1. WHY THIS SCENARIO? (Desktop Card) -->
-            <div class="hidden lg:block dp-card rounded-3xl bg-white border border-slate-200/80 p-6 shadow-sm space-y-3.5">
+            <div class="hidden lg:block dp-card rounded-2xl bg-white border border-slate-200/80 p-6 space-y-3.5">
                 <div class="flex items-center gap-2.5">
-                    <span class="w-7 h-7 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs">💡</span>
-                    <h3 class="text-base font-extrabold text-slate-900">Why this scenario?</h3>
+                    <span class="w-7 h-7 rounded-full bg-indigo-50 text-[#3B38D0] flex items-center justify-center text-xs"><i class="ic ic-bulb"></i></span>
+                    <h3 class="text-base font-semibold text-slate-900">Kenapa skenario ini?</h3>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed"
+                <p class="text-sm text-slate-600 leading-relaxed"
                    x-text="activeScenario.why"></p>
                 <div class="flex flex-wrap gap-2 pt-0.5">
-                    <span class="dp-tag-rose px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold"
+                    <span class="dp-tag-indigo px-3 py-1 rounded-full bg-indigo-50 text-[#3B38D0] text-xs font-semibold"
                           x-text="activeScenario.tags[0]"></span>
-                    <span class="dp-tag-indigo px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold"
+                    <span class="dp-tag-indigo px-3 py-1 rounded-full bg-indigo-50 text-[#3B38D0] text-xs font-semibold"
                           x-text="activeScenario.tags[1]"></span>
                 </div>
             </div>
 
-            <!-- 2. TODAY'S 3-STEP FLOW -->
-            <div class="dp-card rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-3.5">
-                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Today's 3-Step Flow</h3>
-
-                <div class="space-y-2.5">
-                    <template x-for="(step, sIdx) in activeScenario.steps" :key="sIdx">
-                        <button type="button"
-                                @click="currentStep = sIdx + 1"
-                                :class="(sIdx + 1) === currentStep
-                                    ? 'dp-step-active bg-indigo-50/90 border-indigo-200'
-                                    : 'dp-subcard bg-slate-50/80 border-slate-200/70 hover:border-slate-300'"
-                                class="w-full rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3 text-left transition cursor-pointer">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span :class="(sIdx + 1) === currentStep
-                                        ? 'bg-[#4F46E5] text-white'
-                                        : 'bg-slate-200 text-slate-600'"
-                                      class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0"
-                                      x-text="sIdx + 1"></span>
-                                <span :class="(sIdx + 1) === currentStep ? 'text-slate-900 font-extrabold' : 'text-slate-600 font-semibold'"
-                                      class="text-xs sm:text-sm truncate"
-                                      x-text="step.title"></span>
-                            </div>
-                            <span :class="(sIdx + 1) === currentStep ? 'text-indigo-600 font-extrabold' : 'text-slate-400 font-semibold'"
-                                  class="text-xs shrink-0"
-                                  x-text="step.duration"></span>
-                        </button>
-                    </template>
-                </div>
-            </div>
-
             <!-- 3. MORE DAILY SCENARIOS -->
-            <div class="dp-card rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-3.5">
+            <div class="dp-card rounded-2xl bg-white border border-slate-200/80 p-5 sm:p-6 space-y-3.5">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900">More Daily Scenarios</h3>
+                    <h3 class="text-sm sm:text-base font-semibold text-slate-900">Skenario lain</h3>
                     <button type="button"
                             @click="showAllScenarios = !showAllScenarios"
-                            class="text-xs font-extrabold text-indigo-600 hover:text-indigo-500 cursor-pointer">
-                        <span x-text="showAllScenarios ? 'Show less' : 'Browse all (' + scenarios.length + ')'"></span>
+                            class="text-xs font-semibold text-[#3B38D0] hover:text-indigo-500 cursor-pointer">
+                        <span x-text="showAllScenarios ? 'Tampilkan sedikit' : 'Lihat semua (' + scenarios.length + ')'"></span>
                     </button>
                 </div>
 
@@ -189,12 +138,11 @@
                         <button type="button"
                                 @click="selectScenario(sc)"
                                 class="dp-subcard rounded-2xl bg-slate-50/90 hover:bg-slate-100 border border-slate-200/80 p-3.5 text-left space-y-2 transition cursor-pointer">
-                            <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-base"
-                                 x-text="sc.icon"></div>
+                            <div class="w-8 h-8 rounded-lg bg-[#EEF0FF] text-[#3B38D0] flex items-center justify-center text-base"><i class="ic" :class="sc.icon"></i></div>
                             <div>
-                                <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug"
+                                <p class="text-sm font-semibold text-slate-900 leading-snug"
                                    x-text="sc.title"></p>
-                                <p class="text-[11px] text-slate-500 mt-0.5"
+                                <p class="text-xs text-slate-500 mt-0.5"
                                    x-text="sc.duration + ' · ' + sc.level"></p>
                             </div>
                         </button>
@@ -211,13 +159,13 @@ function dailyPracticePage() {
         const scenarios = [
         {
             id: 'cafe',
-            icon: '☕',
+            icon: 'ic-coffee',
             title: 'At the Café',
             subtitle: 'Daily Conversation · Ordering & Past Tense',
             level: 'Beginner',
             duration: '10 min',
             focusBadge: 'Speaking & Grammar',
-            why: 'Past tense is a common difficulty for Indonesian speakers — this scenario gives you natural practice ordering drinks and talking about yesterday.',
+            why: 'Past tense is a common difficulty for Indonesian speakers, this scenario gives you natural practice ordering drinks and talking about yesterday.',
             tags: ['Past tense focus', 'Polite requests'],
             phrases: [
                 { en: 'I ordered an iced latte yesterday.', id: 'Saya memesan es latte kemarin', note: 'Past tense' },
@@ -231,7 +179,7 @@ function dailyPracticePage() {
         },
         {
             id: 'lunch',
-            icon: '🍜',
+            icon: 'ic-food',
             title: 'Ordering Lunch',
             subtitle: 'Daily Conversation · Preferences & Quantities',
             level: 'Beginner',
@@ -251,7 +199,7 @@ function dailyPracticePage() {
         },
         {
             id: 'directions',
-            icon: '🗺️',
+            icon: 'ic-map',
             title: 'Asking Directions',
             subtitle: 'Travel & City · Prepositions & Landmarks',
             level: 'A2',
@@ -271,7 +219,7 @@ function dailyPracticePage() {
         },
         {
             id: 'job-interview',
-            icon: '💼',
+            icon: 'ic-work',
             title: 'Job Interview: Tell Me About Yourself',
             subtitle: 'Career & Work · Present Perfect & Achievements',
             level: 'B2',
@@ -291,7 +239,7 @@ function dailyPracticePage() {
         },
         {
             id: 'doctor-visit',
-            icon: '🩺',
+            icon: 'ic-health',
             title: 'Doctor Visit & Symptoms',
             subtitle: 'Health & Wellness · Duration & Descriptions',
             level: 'B1',
@@ -311,7 +259,7 @@ function dailyPracticePage() {
         },
         {
             id: 'hotel-checkin',
-            icon: '🏨',
+            icon: 'ic-bed',
             title: 'Hotel Check-in & Requests',
             subtitle: 'Travel & Hospitality · Polite Modals',
             level: 'A2',
@@ -331,7 +279,7 @@ function dailyPracticePage() {
         },
         {
             id: 'business-meeting',
-            icon: '📊',
+            icon: 'ic-chart',
             title: 'Business Meeting: Project Update',
             subtitle: 'Workplace · Status, Blockers & Deadlines',
             level: 'B2',
@@ -351,7 +299,7 @@ function dailyPracticePage() {
         },
         {
             id: 'airport-immigration',
-            icon: '🛂',
+            icon: 'ic-passport',
             title: 'Airport Immigration & Customs',
             subtitle: 'International Travel · Purpose & Itinerary',
             level: 'B1',
@@ -371,7 +319,7 @@ function dailyPracticePage() {
         },
         {
             id: 'shopping-returns',
-            icon: '🛍️',
+            icon: 'ic-bag',
             title: 'Shopping & Returning an Item',
             subtitle: 'Everyday Errands · Comparatives & Receipts',
             level: 'A2',
@@ -391,7 +339,7 @@ function dailyPracticePage() {
         },
         {
             id: 'university-seminar',
-            icon: '🎓',
+            icon: 'ic-exam',
             title: 'University Seminar Discussion',
             subtitle: 'Academic English · Agreeing & Counter-arguing',
             level: 'C1',
@@ -411,7 +359,7 @@ function dailyPracticePage() {
         },
         {
             id: 'renting-apartment',
-            icon: '🏢',
+            icon: 'ic-building',
             title: 'Renting an Apartment',
             subtitle: 'Housing · Conditionals & Utility Terms',
             level: 'B1',
@@ -431,7 +379,7 @@ function dailyPracticePage() {
         },
         {
             id: 'tech-networking',
-            icon: '🤝',
+            icon: 'ic-people',
             title: 'Tech Conference Networking',
             subtitle: 'Social & Professional · Small Talk & Follow-ups',
             level: 'B2',
@@ -451,7 +399,7 @@ function dailyPracticePage() {
         },
         {
             id: 'lost-baggage',
-            icon: '🧳',
+            icon: 'ic-luggage',
             title: 'Reporting Lost Baggage',
             subtitle: 'Travel Emergency · Past Continuous & Details',
             level: 'B1',
@@ -471,7 +419,7 @@ function dailyPracticePage() {
         },
         {
             id: 'bank-inquiry',
-            icon: '🏦',
+            icon: 'ic-bank',
             title: 'Bank & International Transfer',
             subtitle: 'Finance & Services · Formal Inquiries',
             level: 'B1',
@@ -491,7 +439,7 @@ function dailyPracticePage() {
         },
         {
             id: 'billing-dispute',
-            icon: '🧾',
+            icon: 'ic-receipt',
             title: 'Resolving a Billing Mistake',
             subtitle: 'Problem Solving · Polite Assertiveness',
             level: 'B2',
@@ -511,7 +459,7 @@ function dailyPracticePage() {
         },
         {
             id: 'ielts-part2-trip',
-            icon: '✈️',
+            icon: 'ic-plane',
             title: 'IELTS Part 2: A Memorable Journey',
             subtitle: 'Exam Speaking · Storytelling & Vivid Lexis',
             level: 'B2',

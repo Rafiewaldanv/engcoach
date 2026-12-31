@@ -53,19 +53,6 @@ html.dark nav a[data-nav-active="true"] * {
     color: #FFFFFF !important;
 }
 
-/* Khusus halaman Exam saat AKTIF: pill dark gold/amber sesuai referensi */
-html.dark aside a[data-nav-active="true"][href^="/exam"],
-html.dark nav a[data-nav-active="true"][href^="/exam"] {
-    background-color: #453209 !important;
-    color: #FACC15 !important;
-    border-color: #854D0E !important;
-}
-html.dark aside a[data-nav-active="true"][href^="/exam"] *,
-html.dark nav a[data-nav-active="true"][href^="/exam"] * {
-    color: #FACC15 !important;
-}
-
-/* Link nav yang TIDAK aktif */
 html.dark aside a[data-nav-active="false"],
 html.dark nav a[data-nav-active="false"] {
     background-color: transparent !important;
@@ -289,9 +276,9 @@ html.dark .dict-search-box {
     color: #F8FAFC !important;
 }
 html.dark .dict-pos-badge {
-    background-color: #3A2A0A !important;
-    border: 1px solid rgba(250, 204, 21, 0.35) !important;
-    color: #FACC15 !important;
+    background-color: #1C2538 !important;
+    border: 1px solid #29354F !important;
+    color: #CBD5E1 !important;
 }
 html.dark .dict-pill {
     background-color: #1C2538 !important;
@@ -315,9 +302,6 @@ html.dark .dict-added-btn {
 
 /* 14. Mobile Responsive Polish (< 768px) */
 @media (max-width: 767px) {
-    main {
-        padding-bottom: 5.5rem !important;
-    }
     .max-w-6xl, .max-w-5xl, .max-w-4xl {
         padding-left: 0.75rem;
         padding-right: 0.75rem;
@@ -344,9 +328,8 @@ html.dark button[role="switch"] {
 html.dark button[role="switch"]:has(> span.translate-x-5),
 html.dark button[role="switch"]:has(> span.translate-x-6),
 html.dark button[role="switch"].bg-amber-500 {
-    background-color: #F59E0B !important;
-    border-color: #FBBF24 !important;
-    box-shadow: 0 0 12px rgba(245, 158, 11, 0.35) !important;
+    background-color: #5B58E8 !important;
+    border-color: #6D6AF0 !important;
 }
 
 html.dark button[role="switch"]:not(:has(> span.translate-x-5)):not(:has(> span.translate-x-6)):not(.bg-amber-500) {
@@ -387,20 +370,12 @@ html.dark .dp-subcard {
 
 
 html.dark .dp-hero {
-    background: linear-gradient(135deg, #4F46E5 0%, #4338CA 60%, #3730A3 100%) !important;
+    background: #3B38D0 !important;
     border: 1px solid rgba(129, 140, 248, 0.35) !important;
 }
 html.dark .dp-hero-icon {
     background-color: #131B2E !important;
     color: #A5B4FC !important;
-}
-html.dark .dp-hero-btn {
-    background-color: #0B132B !important;
-    color: #FFFFFF !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
-}
-html.dark .dp-hero-btn:hover {
-    background-color: #152147 !important;
 }
 
 html.dark .dp-step-active {
@@ -450,7 +425,44 @@ html.dark #mobile-session-summary-bar {
     background-color: #131B2E !important;
     border-color: #212C42 !important;
 }
-/* Tautan ungu di halaman masuk terlalu gelap di atas kartu gelap */
-html.dark [x-data^="authPage"] a.text-\[\#3B38D0\] {
-    color: #a5b4fc !important;
+/* Ungu merek terlalu gelap sebagai teks di atas permukaan gelap */
+html.dark .text-\[\#3B38D0\],
+html.dark .hover\:text-\[\#3B38D0\]:hover {
+    color: #A5B4FC !important;
+}
+html.dark .bg-\[\#3B38D0\] {
+    background-color: #3B38D0 !important;
+    color: #FFFFFF !important;
+}
+html.dark .panel-ink a[class*="bg-white"],
+html.dark .panel-ink button[class*="bg-white"],
+html.dark .panel-ink a[class*="bg-[#3B38D0]"] {
+    background-color: #FFFFFF !important;
+    color: #3B38D0 !important;
+}
+
+html.dark .keep-light {
+    background-color: #FFFFFF !important;
+    color: #3B38D0 !important;
+}
+html.dark .keep-light * {
+    color: inherit !important;
+}
+html.dark .bg-\[\#2E2BB0\] header {
+    background-color: transparent !important;
+}
+html.dark .panel-ink [class*="bg-white/"] {
+    background-color: rgb(255 255 255 / .14) !important;
+    color: #FFFFFF !important;
+}
+html.dark .panel-ink [class*="text-emerald-"] {
+    color: #FFFFFF !important;
+}
+/* Input di dalam bilah input tidak punya kotak sendiri */
+html.dark input.bg-transparent:not([type="checkbox"]):not([type="radio"]) {
+    background-color: transparent !important;
+    border-color: transparent !important;
+}
+html.dark main .bg-slate-50.border {
+    border-color: #1C2538 !important;
 }

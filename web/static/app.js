@@ -404,7 +404,7 @@ window.applyDarkModeTheme = function (enabled) {
 // Pastikan tombol aktif di Sidebar Desktop & Bottom Nav Mobile selalu sesuai URL aktif
 window.syncActiveNavigation = function () {
     const path = window.location.pathname || '/';
-    const navLinks = document.querySelectorAll('aside a[href], nav a[href]');
+    const navLinks = document.querySelectorAll('nav a[href]');
 
     navLinks.forEach((link) => {
         const href = link.getAttribute('href');
@@ -445,7 +445,7 @@ window.sanitizeLightSurfacesForDarkMode = function () {
         // Lewati link nav yang sudah dikontrol syncActiveNavigation
         if (el.matches('aside a[href], nav a[href]')) return;
         // Lewati elemen dalam banner gradient amber/indigo
-        if (el.closest('[class*="from-[#F59E0B]"]') || el.closest('[class*="from-[#4F46E5]"]')) return;
+        if (el.closest('[class*="from-[#3B38D0]"]') || el.closest('[class*="from-[#3B38D0]"]')) return;
 
         const cs = window.getComputedStyle(el);
         const bg = cs.backgroundColor;
@@ -569,14 +569,6 @@ function applyProfileToDOM(user, stats, skipThemeSync = false) {
         }
     });
 
-    if (stats && typeof stats.streak_days === 'number') {
-        const streakBadge = Array.from(document.querySelectorAll('span, div, a')).find(
-            (el) => el.children.length === 0 && /^🔥\s*\d+/.test(el.textContent.trim())
-        );
-        if (streakBadge) {
-            streakBadge.textContent = `🔥 ${stats.streak_days}`;
-        }
-    }
 }
 
 let sanitizeQueued = false;
@@ -698,14 +690,14 @@ window.addEventListener('resize', () => {
 
     function findTimerContainer() {
         const timerLabel = Array.from(document.querySelectorAll('div, span, p')).find(
-            (el) => el.children.length === 0 && /^Session Timer$/i.test(el.textContent.trim())
+            (el) => el.children.length === 0 && /^Lama sesi$/i.test(el.textContent.trim())
         );
         return timerLabel ? { label: timerLabel, box: timerLabel.parentElement } : null;
     }
 
     function findSessionSummaryPanel() {
         const heading = Array.from(document.querySelectorAll('h1, h2, h3, div, span')).find(
-            (el) => el.children.length === 0 && /^Session Summary$/i.test(el.textContent.trim())
+            (el) => el.children.length === 0 && /^Ringkasan sesi$/i.test(el.textContent.trim())
         );
         if (!heading) return null;
         return heading.closest('aside') || heading.closest('div[class*="hidden"]') || heading.parentElement?.parentElement;
@@ -742,21 +734,21 @@ window.addEventListener('resize', () => {
                 'lg:z-auto',
                 'lg:max-h-none',
                 'lg:overflow-visible',
-                'lg:rounded-3xl',
+                'lg:rounded-2xl',
                 'lg:shadow-sm'
             );
 
             // Tambahkan tombol tutup (✕) khusus mobile di header Session Summary
             const summaryTitle = Array.from(panel.querySelectorAll('h1, h2, h3, div, span')).find(
-                (el) => el.children.length === 0 && /^Session Summary$/i.test(el.textContent.trim())
+                (el) => el.children.length === 0 && /^Ringkasan sesi$/i.test(el.textContent.trim())
             );
             if (summaryTitle && summaryTitle.parentElement && !document.getElementById('close-mobile-summary-btn')) {
                 const closeBtn = document.createElement('button');
                 closeBtn.id = 'close-mobile-summary-btn';
                 closeBtn.type = 'button';
-                closeBtn.innerHTML = '✕';
-                closeBtn.title = 'Close Session Summary';
-                closeBtn.className = 'lg:hidden ml-2 w-7 h-7 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-extrabold inline-flex items-center justify-center cursor-pointer';
+                closeBtn.innerHTML = '<i class="ic ic-x"></i>';
+                closeBtn.setAttribute('aria-label', 'Tutup');
+                closeBtn.className = 'lg:hidden ml-2 w-7 h-7 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold inline-flex items-center justify-center cursor-pointer';
                 closeBtn.onclick = () => window.toggleMobileSessionSummary(false);
                 summaryTitle.parentElement.appendChild(closeBtn);
             }
@@ -766,7 +758,7 @@ window.addEventListener('resize', () => {
         if (!document.getElementById('mobile-session-backdrop')) {
             const backdrop = document.createElement('div');
             backdrop.id = 'mobile-session-backdrop';
-            backdrop.className = 'hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden';
+            backdrop.className = 'hidden fixed inset-0 bg-slate-950/60  z-40 lg:hidden';
             backdrop.onclick = () => window.toggleMobileSessionSummary(false);
             document.body.appendChild(backdrop);
         }
@@ -774,7 +766,7 @@ window.addEventListener('resize', () => {
         // Sisipkan Mobile Session Bar tepat di bawah header "EngCoach Conversation"
         if (!document.getElementById('mobile-session-summary-bar')) {
             const convTitle = Array.from(document.querySelectorAll('h1, h2, h3, div, span')).find(
-                (el) => el.children.length === 0 && /EngCoach Conversation/i.test(el.textContent.trim())
+                (el) => el.children.length === 0 && /Percakapan dengan EngCoach/i.test(el.textContent.trim())
             );
             const chatHeaderRow = convTitle ? (convTitle.closest('div[class*="border-b"]') || convTitle.parentElement?.parentElement) : null;
 
@@ -785,17 +777,17 @@ window.addEventListener('resize', () => {
                 bar.innerHTML = `
                     <div class="flex items-center gap-2 min-w-0">
                         <span id="mobile-live-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
-                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Session</span>
-                        <span id="mobile-timer-readout" class="text-xs font-extrabold text-slate-900 dark:text-white tabular-nums">00:00</span>
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Sesi</span>
+                        <span id="mobile-timer-readout" class="text-xs font-semibold text-slate-900 dark:text-white tabular-nums">00:00</span>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button" id="mobile-quick-start-btn"
-                                class="px-2.5 py-1 rounded-lg bg-[#4F46E5] text-white text-[11px] font-bold cursor-pointer">
-                            Start
+                                class="px-2.5 py-1 rounded-lg bg-[#3B38D0] text-white text-xs font-semibold cursor-pointer">
+                            Mulai
                         </button>
                         <button type="button" id="mobile-open-summary-btn"
-                                class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 text-[11px] font-extrabold cursor-pointer">
-                            Summary ▾
+                                class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-[#3B38D0] dark:text-indigo-300 text-xs font-semibold cursor-pointer">
+                            Ringkasan
                         </button>
                     </div>
                 `;
@@ -847,14 +839,14 @@ window.addEventListener('resize', () => {
         }
         if (mobileDot) {
             mobileDot.className = running
-                ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0'
+                ? 'w-2 h-2 rounded-full bg-emerald-400 shrink-0'
                 : 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
         }
         if (mobileQuickBtn) {
-            mobileQuickBtn.textContent = running ? 'End' : 'Start';
+            mobileQuickBtn.textContent = running ? 'Selesai' : 'Mulai';
             mobileQuickBtn.className = running
-                ? 'px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-500 text-[11px] font-bold cursor-pointer'
-                : 'px-2.5 py-1 rounded-lg bg-[#4F46E5] text-white text-[11px] font-bold cursor-pointer';
+                ? 'px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-500 text-xs font-semibold cursor-pointer'
+                : 'px-2.5 py-1 rounded-lg bg-[#3B38D0] text-white text-xs font-semibold cursor-pointer';
         }
 
         // Update Desktop / Drawer Start & End buttons
@@ -863,18 +855,18 @@ window.addEventListener('resize', () => {
         if (startBtn && endBtn) {
             if (running) {
                 startBtn.disabled = true;
-                startBtn.textContent = 'Running';
-                startBtn.className = 'inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold cursor-default';
+                startBtn.textContent = 'Berjalan';
+                startBtn.className = 'inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-semibold cursor-default';
 
                 endBtn.disabled = false;
-                endBtn.className = 'inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 text-[11px] font-bold transition cursor-pointer';
+                endBtn.className = 'inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 text-xs font-semibold transition cursor-pointer';
             } else {
                 startBtn.disabled = false;
-                startBtn.textContent = 'Start Session';
-                startBtn.className = 'inline-flex items-center px-2.5 py-1 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white text-[11px] font-bold transition cursor-pointer shadow-xs';
+                startBtn.textContent = 'Mulai';
+                startBtn.className = 'inline-flex items-center px-2.5 py-1 rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white text-xs font-semibold transition cursor-pointer ';
 
                 endBtn.disabled = true;
-                endBtn.className = 'inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-400 text-[11px] font-bold opacity-50 cursor-not-allowed';
+                endBtn.className = 'inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-400 text-xs font-semibold opacity-50 cursor-not-allowed';
             }
         }
     }
@@ -899,13 +891,13 @@ window.addEventListener('resize', () => {
             const startBtn = document.createElement('button');
             startBtn.id = 'start-chat-session-btn';
             startBtn.type = 'button';
-            startBtn.textContent = 'Start Session';
+            startBtn.textContent = 'Mulai';
             startBtn.onclick = () => window.EngCoachChatTimer.start();
 
             const endBtn = document.createElement('button');
             endBtn.id = 'end-chat-session-btn';
             endBtn.type = 'button';
-            endBtn.textContent = 'End Session';
+            endBtn.textContent = 'Selesai';
             endBtn.onclick = () => window.EngCoachChatTimer.end();
 
             controls.appendChild(startBtn);
@@ -1071,7 +1063,7 @@ window.addEventListener('resize', () => {
                 // Prioritaskan tombol Save / Submit / Send / Check terakhir di dalam container aktif
                 return buttons[buttons.length - 1];
             }
-            if (scope.matches('[role="dialog"], [aria-modal="true"], .rounded-3xl')) {
+            if (scope.matches('[role="dialog"], [aria-modal="true"], .rounded-2xl')) {
                 break;
             }
             scope = scope.parentElement;

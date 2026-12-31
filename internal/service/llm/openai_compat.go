@@ -10,6 +10,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -98,7 +99,29 @@ func (c *openaiClient) chatJSONOnce(ctx context.Context, msgs []ChatMessage, out
 	return nil
 }
 
+type rateLimitError struct {
+	wait time.Duration
+	msg  string
+}
+
+func (e *rateLimitError) Error() string { return "LLM API error (429): " + e.msg }
+
+// doChat menunggu sekali bila kena batas token per menit dan jedanya masih wajar.
 func (c *openaiClient) doChat(ctx context.Context, msgs []ChatMessage, jsonMode bool) (string, error) {
+	out, err := c.doChatOnce(ctx, msgs, jsonMode)
+	var limited *rateLimitError
+	if errors.As(err, &limited) && limited.wait > 0 && limited.wait <= 45*time.Second {
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(limited.wait):
+			return c.doChatOnce(ctx, msgs, jsonMode)
+		}
+	}
+	return out, err
+}
+
+func (c *openaiClient) doChatOnce(ctx context.Context, msgs []ChatMessage, jsonMode bool) (string, error) {
 	if c.apiKey == "" {
 		return "", fmt.Errorf("LLM_API_KEY belum diisi")
 	}
@@ -135,6 +158,10 @@ func (c *openaiClient) doChat(ctx context.Context, msgs []ChatMessage, jsonMode 
 		return "", fmt.Errorf("gagal membaca response body: %w", err)
 	}
 
+	if resp.StatusCode == http.StatusTooManyRequests {
+		secs, _ := strconv.ParseFloat(resp.Header.Get("Retry-After"), 64)
+		return "", &rateLimitError{wait: time.Duration(secs*float64(time.Second)) + time.Second, msg: string(bodyBytes)}
+	}
 	if resp.StatusCode >= 400 {
 		if bytes.Contains(bodyBytes, []byte("json_validate_failed")) {
 			return "", fmt.Errorf("%w: %s", errBadJSON, string(bodyBytes))

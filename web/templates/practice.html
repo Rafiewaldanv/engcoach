@@ -19,13 +19,13 @@
 
     <div x-show="error" x-cloak role="alert" class="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 flex items-start justify-between gap-4">
         <span x-text="error"></span>
-        <button type="button" x-show="phase === 'loadError'" @click="load()" class="pr-focus font-bold underline shrink-0">Muat ulang</button>
+        <button type="button" x-show="phase === 'loadError'" @click="load()" class="pr-focus font-semibold underline shrink-0">Muat ulang</button>
     </div>
 
     <!-- MULAI -->
-    <section x-show="phase === 'start'" x-cloak class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-6">
+    <section x-show="phase === 'start'" x-cloak class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-6">
         <div class="space-y-2">
-            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Satu topik, tiga keterampilan</h2>
+            <h2 class="text-xl sm:text-2xl font-semibold text-slate-900">Satu topik, tiga keterampilan</h2>
             <p class="text-sm text-slate-600 leading-relaxed">Dengar cerita pendek, bicarakan, lalu tulis. Kesalahanmu disimpan dan ditanyakan lagi beberapa hari kemudian. Sekitar 15 menit.</p>
         </div>
 
@@ -46,10 +46,10 @@
         <div class="space-y-2">
             <label for="topic" class="block text-sm font-semibold text-slate-800">Topik (boleh kosong)</label>
             <input id="topic" type="text" maxlength="80" x-model="topic" @keydown.enter="start()" placeholder="Contoh: magang pertama"
-                   class="pr-focus w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base">
+                   class="pr-focus w-full rounded-lg border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base">
         </div>
 
-        <button type="button" @click="start()" :disabled="busy" class="pr-btn w-full sm:w-auto rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">
+        <button type="button" @click="start()" :disabled="busy" class="pr-btn w-full sm:w-auto rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">
             <span x-text="busy ? 'Menyiapkan cerita, sekitar 5 detik' : 'Mulai latihan'"></span>
         </button>
     </section>
@@ -57,7 +57,7 @@
     <!-- LATIHAN -->
     <div x-show="phase === 'work'" x-cloak class="space-y-5">
         <div class="space-y-1">
-            <h2 class="text-xl sm:text-2xl font-bold text-slate-900" x-text="session?.lesson.title"></h2>
+            <h2 class="text-xl sm:text-2xl font-semibold text-slate-900" x-text="session?.lesson.title"></h2>
             <p class="text-sm text-slate-500" x-text="session?.lesson.title_id"></p>
         </div>
 
@@ -67,7 +67,7 @@
                     <li>
                         <button type="button" @click="go(s.id)" :aria-current="step === s.id ? 'step' : null"
                                 class="pr-focus w-full text-left pt-2 pb-2 border-t-4 text-sm"
-                                :class="step === s.id ? 'border-[#3B38D0] text-slate-900 font-bold' : (isDone(s.id) ? 'border-emerald-500 text-slate-600' : 'border-slate-200 text-slate-500')">
+                                :class="step === s.id ? 'border-[#3B38D0] text-slate-900 font-semibold' : (isDone(s.id) ? 'border-emerald-500 text-slate-600' : 'border-slate-200 text-slate-500')">
                             <span x-text="s.name"></span><span x-show="isDone(s.id)" class="text-xs"> selesai</span>
                         </button>
                     </li>
@@ -76,7 +76,7 @@
         </div>
 
         <!-- ULANG -->
-        <section x-show="step === 'review'" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-5">
+        <section x-show="step === 'review'" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-5">
             <template x-if="card()">
                 <div class="space-y-5">
                     <p class="text-sm text-slate-500" x-text="'Kartu ' + (cardIdx + 1) + ' dari ' + cards.length"></p>
@@ -88,7 +88,7 @@
                         <label class="block">
                             <span class="sr-only">Jawaban</span>
                             <input x-ref="cardInput" type="text" x-model="cardAnswer" :readonly="!!cardResult" autocomplete="off" autocapitalize="off" spellcheck="false"
-                                   class="pr-focus w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base">
+                                   class="pr-focus w-full rounded-lg border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base">
                         </label>
                         <div aria-live="polite">
                             <template x-if="cardResult">
@@ -100,34 +100,34 @@
                                 </div>
                             </template>
                         </div>
-                        <button type="submit" :disabled="busy" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors"
+                        <button type="submit" :disabled="busy" class="pr-btn rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors"
                                 x-text="cardResult ? (cardIdx + 1 < cards.length ? 'Kartu berikutnya' : 'Lanjut mendengar') : 'Periksa jawaban'"></button>
                     </form>
                 </div>
             </template>
             <div x-show="!card()" class="space-y-4">
                 <p class="text-sm text-slate-600">Semua kartu hari ini sudah diulang.</p>
-                <button type="button" @click="go('listen')" class="pr-btn rounded-xl bg-[#3B38D0] text-white font-semibold px-6">Lanjut mendengar</button>
+                <button type="button" @click="go('listen')" class="pr-btn rounded-lg bg-[#3B38D0] text-white font-semibold px-6">Lanjut mendengar</button>
             </div>
         </section>
 
         <!-- DENGAR -->
         <section x-show="step === 'listen'" class="space-y-5">
-            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-5">
                 <div class="space-y-1">
-                    <h3 class="text-base font-bold text-slate-900">Tangkap inti cerita</h3>
+                    <h3 class="text-base font-semibold text-slate-900">Tangkap inti cerita</h3>
                     <p class="text-sm text-slate-600">Dengarkan tanpa teks. Boleh diputar berkali-kali.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <button type="button" @click="play(session.lesson.story)" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-5 transition-colors">Putar cerita</button>
-                    <button type="button" @click="play(session.lesson.story, 0.7)" class="pr-btn rounded-xl border border-slate-300 text-slate-800 font-semibold px-5">Putar pelan</button>
-                    <button type="button" @click="stopSpeaking()" class="pr-btn rounded-xl text-slate-600 font-semibold px-4">Berhenti</button>
+                    <button type="button" @click="play(session.lesson.story)" class="pr-btn rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-5 transition-colors">Putar cerita</button>
+                    <button type="button" @click="play(session.lesson.story, 0.7)" class="pr-btn rounded-lg border border-slate-300 text-slate-800 font-semibold px-5">Putar pelan</button>
+                    <button type="button" @click="stopSpeaking()" class="pr-btn rounded-lg text-slate-600 font-semibold px-4">Berhenti</button>
                 </div>
                 <fieldset class="space-y-2">
                     <legend class="text-sm font-semibold text-slate-900 mb-2" x-text="session?.lesson.gist.question"></legend>
                     <template x-for="(o, i) in session?.lesson.gist.options || []" :key="i">
                         <button type="button" @click="answerGist(i)" :disabled="busy || !!gist()"
-                                class="pr-focus block w-full text-left rounded-xl border px-4 py-3 text-sm text-slate-800"
+                                class="pr-focus block w-full text-left rounded-lg border px-4 py-3 text-sm text-slate-800"
                                 :class="gist() && i === session.lesson.gist.answer_index ? 'border-emerald-500 bg-emerald-50' : (gist() && i === gist().index ? 'border-rose-400 bg-rose-50' : 'border-slate-200')">
                             <span x-text="o"></span>
                             <strong x-show="gist() && i === session.lesson.gist.answer_index"> (jawaban benar)</strong>
@@ -137,20 +137,20 @@
                 </fieldset>
             </div>
 
-            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-6">
                 <div class="space-y-1">
-                    <h3 class="text-base font-bold text-slate-900">Tulis yang kamu dengar</h3>
+                    <h3 class="text-base font-semibold text-slate-900">Tulis yang kamu dengar</h3>
                     <p class="text-sm text-slate-600">Kata yang terlewat menjadi garis kosong. Dengar lagi dan coba isi sebelum membuka jawabannya.</p>
                 </div>
                 <template x-for="(si, n) in dictation" :key="si">
                     <form @submit.prevent="checkDictation(si)" class="space-y-3">
                         <div class="flex items-center gap-2">
                             <span class="text-sm font-semibold text-slate-800 mr-auto" x-text="'Kalimat ' + (n + 1)"></span>
-                            <button type="button" @click="play(sentence(si))" class="pr-btn rounded-xl border border-slate-300 text-slate-800 text-sm font-semibold px-4">Putar</button>
-                            <button type="button" @click="play(sentence(si), 0.65)" class="pr-btn rounded-xl border border-slate-300 text-slate-800 text-sm font-semibold px-4">Pelan</button>
+                            <button type="button" @click="play(sentence(si))" class="pr-btn rounded-lg border border-slate-300 text-slate-800 text-sm font-semibold px-4">Putar</button>
+                            <button type="button" @click="play(sentence(si), 0.65)" class="pr-btn rounded-lg border border-slate-300 text-slate-800 text-sm font-semibold px-4">Pelan</button>
                         </div>
                         <input type="text" x-model="dictText[si]" :aria-label="'Tulis kalimat ' + (n + 1)" autocomplete="off" autocapitalize="off" spellcheck="false"
-                               class="pr-focus w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base">
+                               class="pr-focus w-full rounded-lg border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base">
                         <div aria-live="polite" x-show="last('dictation', si)">
                             <p class="text-base leading-8 text-slate-900">
                                 <template x-for="(w, wi) in last('dictation', si)?.detail.words || []" :key="wi">
@@ -161,21 +161,21 @@
                             <p class="text-sm text-slate-500 tabular-nums" x-text="last('dictation', si)?.score + '% kata tertangkap'"></p>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <button type="submit" x-show="!revealed(si)" :disabled="busy || !(dictText[si] || '').trim()" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white text-sm font-semibold px-5 transition-colors"
+                            <button type="submit" x-show="!revealed(si)" :disabled="busy || !(dictText[si] || '').trim()" class="pr-btn rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white text-sm font-semibold px-5 transition-colors"
                                     x-text="last('dictation', si) ? 'Periksa lagi' : 'Periksa'"></button>
-                            <button type="button" x-show="last('dictation', si) && !revealed(si)" @click="opened[si] = true" class="pr-btn rounded-xl text-slate-600 text-sm font-semibold px-4">Buka jawaban</button>
+                            <button type="button" x-show="last('dictation', si) && !revealed(si)" @click="opened[si] = true" class="pr-btn rounded-lg text-slate-600 text-sm font-semibold px-4">Buka jawaban</button>
                         </div>
                     </form>
                 </template>
-                <button type="button" x-show="isDone('listen')" @click="go('speak')" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">Lanjut bicara</button>
+                <button type="button" x-show="isDone('listen')" @click="go('speak')" class="pr-btn rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">Lanjut bicara</button>
             </div>
         </section>
 
         <!-- BICARA -->
         <section x-show="step === 'speak'" class="space-y-5">
-            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-6">
                 <div class="space-y-1">
-                    <h3 class="text-base font-bold text-slate-900">Tirukan kalimatnya</h3>
+                    <h3 class="text-base font-semibold text-slate-900">Tirukan kalimatnya</h3>
                     <p class="text-sm text-slate-600">Dengar, lalu ucapkan. Kata bergaris bawah tidak dikenali dari suaramu, jadi coba ucapkan lebih jelas.</p>
                 </div>
                 <template x-for="si in shadow" :key="si">
@@ -187,9 +187,9 @@
                             </template>
                         </p>
                         <div class="flex flex-wrap items-center gap-2">
-                            <button type="button" @click="play(sentence(si))" :disabled="!!recording" class="pr-btn rounded-xl border border-slate-300 text-slate-800 text-sm font-semibold px-4">Putar</button>
+                            <button type="button" @click="play(sentence(si))" :disabled="!!recording" class="pr-btn rounded-lg border border-slate-300 text-slate-800 text-sm font-semibold px-4">Putar</button>
                             <button type="button" @click="toggleRecord('shadow-' + si, 15)" :disabled="busy || (!!recording && recording !== 'shadow-' + si)"
-                                    class="pr-btn rounded-xl text-white text-sm font-semibold px-4 transition-colors" :class="recording === 'shadow-' + si ? 'bg-rose-700' : 'bg-[#3B38D0] hover:bg-indigo-800'"
+                                    class="pr-btn rounded-lg text-white text-sm font-semibold px-4 transition-colors" :class="recording === 'shadow-' + si ? 'bg-rose-700' : 'bg-[#3B38D0] hover:bg-indigo-800'"
                                     x-text="recording === 'shadow-' + si ? 'Selesai (' + recSec + ' dtk)' : (working === 'shadow-' + si ? 'Memeriksa' : 'Rekam')"></button>
                             <span aria-live="polite" class="text-sm text-slate-500 tabular-nums" x-text="last('shadow', si) ? last('shadow', si).score + '% dikenali' : ''"></span>
                         </div>
@@ -198,9 +198,9 @@
                 </template>
             </div>
 
-            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-5">
                 <div class="space-y-2">
-                    <h3 class="text-base font-bold text-slate-900">Sekarang ceritamu</h3>
+                    <h3 class="text-base font-semibold text-slate-900">Sekarang ceritamu</h3>
                     <p class="text-lg font-semibold text-slate-900" x-text="session?.lesson.speak.prompt"></p>
                     <p class="text-sm text-slate-500" x-text="session?.lesson.speak.prompt_id"></p>
                 </div>
@@ -211,23 +211,23 @@
                     </ul>
                 </div>
                 <button type="button" @click="toggleRecord('speak', 60)" :disabled="busy || (!!recording && recording !== 'speak')"
-                        class="pr-btn w-full sm:w-auto rounded-xl text-white font-semibold px-6 transition-colors" :class="recording === 'speak' ? 'bg-rose-700' : 'bg-[#3B38D0] hover:bg-indigo-800'"
+                        class="pr-btn w-full sm:w-auto rounded-lg text-white font-semibold px-6 transition-colors" :class="recording === 'speak' ? 'bg-rose-700' : 'bg-[#3B38D0] hover:bg-indigo-800'"
                         x-text="recording === 'speak' ? 'Selesai bicara (' + recSec + ' dari 60 dtk)' : (working === 'speak' ? 'Mengubah suara menjadi teks' : (count('speak') ? 'Bicara sekali lagi' : 'Mulai bicara'))"></button>
                 <audio x-show="audio.speak" :src="audio.speak" controls class="w-full h-10" aria-label="Rekaman ceritamu"></audio>
                 <div class="space-y-2">
                     <label for="speakText" class="block text-sm font-semibold text-slate-800">Teks ucapanmu</label>
                     <p class="text-sm text-slate-500">Betulkan kalau ada kata yang salah didengar. Tidak ada mikrofon? Ketik di sini.</p>
-                    <textarea id="speakText" x-model="speakText" rows="4" maxlength="2500" spellcheck="false" class="pr-focus w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base leading-7"></textarea>
+                    <textarea id="speakText" x-model="speakText" rows="4" maxlength="2500" spellcheck="false" class="pr-focus w-full rounded-lg border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base leading-7"></textarea>
                 </div>
-                <button type="button" @click="feedback('speak', speakText)" :disabled="busy || !!recording || words(speakText) < 5" class="pr-btn rounded-xl border border-[#3B38D0] text-[#3B38D0] font-semibold px-6"
+                <button type="button" @click="feedback('speak', speakText)" :disabled="busy || !!recording || words(speakText) < 5" class="pr-btn rounded-lg border border-[#3B38D0] text-[#3B38D0] font-semibold px-6"
                         x-text="working === 'fb-speak' ? 'Memeriksa ucapan' : 'Minta koreksi'"></button>
                 {{template "practiceFeedback" "speak"}}
-                <button type="button" x-show="isDone('speak')" @click="go('write')" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">Lanjut menulis</button>
+                <button type="button" x-show="isDone('speak')" @click="go('write')" class="pr-btn rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">Lanjut menulis</button>
             </div>
         </section>
 
         <!-- TULIS -->
-        <section x-show="step === 'write'" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-5">
+        <section x-show="step === 'write'" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-5">
             <div class="space-y-2">
                 <p class="text-lg font-semibold text-slate-900" x-text="session?.lesson.write.prompt"></p>
                 <p class="text-sm text-slate-500" x-text="session?.lesson.write.prompt_id"></p>
@@ -242,20 +242,20 @@
             </div>
             <div class="space-y-2">
                 <label for="writeText" class="block text-sm font-semibold text-slate-800">Tulisanmu, 4 sampai 6 kalimat</label>
-                <textarea id="writeText" x-model="writeText" @input="saveDraft()" rows="7" maxlength="2500" spellcheck="false" class="pr-focus w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base leading-7"></textarea>
+                <textarea id="writeText" x-model="writeText" @input="saveDraft()" rows="7" maxlength="2500" spellcheck="false" class="pr-focus w-full rounded-lg border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base leading-7"></textarea>
                 <p class="text-sm text-slate-500 tabular-nums" x-text="words(writeText) + ' kata'"></p>
             </div>
-            <button type="button" @click="feedback('write', writeText)" :disabled="busy || words(writeText) < 5" class="pr-btn rounded-xl border border-[#3B38D0] text-[#3B38D0] font-semibold px-6"
+            <button type="button" @click="feedback('write', writeText)" :disabled="busy || words(writeText) < 5" class="pr-btn rounded-lg border border-[#3B38D0] text-[#3B38D0] font-semibold px-6"
                     x-text="working === 'fb-write' ? 'Memeriksa tulisan' : (count('write') ? 'Periksa revisi' : 'Minta koreksi')"></button>
             {{template "practiceFeedback" "write"}}
-            <button type="button" x-show="isDone('write')" @click="complete()" :disabled="busy" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">Selesaikan latihan</button>
+            <button type="button" x-show="isDone('write')" @click="complete()" :disabled="busy" class="pr-btn rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">Selesaikan latihan</button>
         </section>
     </div>
 
     <!-- SELESAI -->
-    <section x-show="phase === 'done'" x-cloak class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-6">
+    <section x-show="phase === 'done'" x-cloak class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-6">
         <div class="space-y-1">
-            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Latihan hari ini selesai</h2>
+            <h2 class="text-xl sm:text-2xl font-semibold text-slate-900">Latihan hari ini selesai</h2>
             <p class="text-sm text-slate-600">Kesalahan dan kosakata dari sesi ini akan ditanyakan lagi mulai besok.</p>
         </div>
         <dl class="divide-y divide-slate-200 text-sm">
@@ -264,8 +264,8 @@
             </template>
         </dl>
         <div class="flex flex-wrap gap-2">
-            <button type="button" @click="phase = 'start'" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">Latihan topik lain</button>
-            <button type="button" @click="phase = 'work'; go('listen')" class="pr-btn rounded-xl border border-slate-300 text-slate-800 font-semibold px-6">Lihat lagi sesi ini</button>
+            <button type="button" @click="phase = 'start'" class="pr-btn rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">Latihan topik lain</button>
+            <button type="button" @click="phase = 'work'; go('listen')" class="pr-btn rounded-lg border border-slate-300 text-slate-800 font-semibold px-6">Lihat lagi sesi ini</button>
         </div>
     </section>
 </div>

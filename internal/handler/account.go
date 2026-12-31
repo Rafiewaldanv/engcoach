@@ -10,7 +10,9 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"time"
@@ -63,9 +65,40 @@ func (h *AuthHandler) Forgot(c echo.Context) error {
 		return c.JSON(http.StatusServiceUnavailable, map[string]string{"error": "Pengiriman email belum diaktifkan. Hubungi pengelola app."})
 	}
 	email := strings.ToLower(strings.TrimSpace(req.Email))
+	if h.Mailer == nil && isLocalRequest(c.Request()) {
+		// Tanpa email, orang di depan laptop ini langsung diarahkan ke halaman password baru.
+		token, err := repository.CreateResetToken(c.Request().Context(), h.DB, email)
+		if err != nil {
+			log.Printf("[auth] %v", err)
+			return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal membuat tautan reset"})
+		}
+		if token == "" {
+			return c.JSON(http.StatusNotFound, map[string]string{"error": "Email ini belum terdaftar, atau baru saja diminta. Periksa ejaannya atau tunggu satu menit."})
+		}
+		return c.JSON(http.StatusOK, map[string]string{"reset": "/reset#" + token})
+	}
 	// Di latar belakang, supaya lama respons tidak membocorkan apakah email terdaftar.
 	go h.sendReset(email)
 	return c.JSON(http.StatusOK, map[string]bool{"ok": true, "emailed": h.Mailer != nil})
+}
+
+// isLocalRequest: browser berjalan di komputer yang sama dengan server, tanpa perantara proxy.
+// Memakai RemoteAddr, bukan header, karena header bisa dipalsukan.
+func isLocalRequest(r *http.Request) bool {
+	for _, k := range []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Real-Ip"} {
+		if r.Header.Get(k) != "" {
+			return false
+		}
+	}
+	addr, err := netip.ParseAddrPort(r.RemoteAddr)
+	if err != nil || !addr.Addr().Unmap().IsLoopback() {
+		return false
+	}
+	host := r.Host
+	if name, _, err := net.SplitHostPort(host); err == nil {
+		host = name
+	}
+	return host == "localhost" || host == "127.0.0.1" || host == "[::1]" || host == "::1"
 }
 
 func (h *AuthHandler) sendReset(email string) {

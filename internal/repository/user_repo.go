@@ -307,7 +307,7 @@ type UserDashboardSummary struct {
 func (r *UserRepository) GetUserLiveMetrics(ctx context.Context, userID int64) UserLiveMetrics {
 	m := UserLiveMetrics{
 		StreakDays:    0,
-		TotalPractice: "0.0h",
+		TotalPractice: "0.0 jam",
 		WordsLearned:  0,
 	}
 	if r.db == nil || userID <= 0 {
@@ -325,7 +325,7 @@ func (r *UserRepository) GetUserLiveMetrics(ctx context.Context, userID int64) U
 	tenths := int(hours*10 + 0.5)
 	whole := tenths / 10
 	frac := tenths % 10
-	m.TotalPractice = intToStr(whole) + "." + intToStr(frac) + "h"
+	m.TotalPractice = intToStr(whole) + "." + intToStr(frac) + " jam"
 
 	_ = r.db.QueryRow(ctx, `
         SELECT COALESCE(
@@ -353,15 +353,15 @@ func (r *UserRepository) GetUserDashboardData(ctx context.Context, userID int64)
 		ExamLabel:       "IELTS Academic",
 		WeeksCount:      4,
 		ProgressPct:     0,
-		TargetDateLabel: "Belum ada placement test",
+		TargetDateLabel: "Belum ikut tes",
 		WeekDays: []WeekDayProgress{
-			{Short: "M", Full: "Mon"},
-			{Short: "T", Full: "Tue"},
-			{Short: "W", Full: "Wed"},
-			{Short: "T", Full: "Thu"},
-			{Short: "F", Full: "Fri"},
-			{Short: "S", Full: "Sat"},
-			{Short: "S", Full: "Sun"},
+			{Short: "S", Full: "Sen"},
+			{Short: "S", Full: "Sel"},
+			{Short: "R", Full: "Rab"},
+			{Short: "K", Full: "Kam"},
+			{Short: "J", Full: "Jum"},
+			{Short: "S", Full: "Sab"},
+			{Short: "M", Full: "Min"},
 		},
 	}
 	if r.db == nil || userID <= 0 {
@@ -415,9 +415,9 @@ func (r *UserRepository) GetUserDashboardData(ctx context.Context, userID int64)
 	var planWeeks int
 	var planCreated time.Time
 	if err := r.db.QueryRow(ctx, `
-        SELECT exam_id, target_band, COALESCE(NULLIF(weeks_count, 0), weeks, 4), created_at
+        SELECT exam_id, target_band, COALESCE(NULLIF(weeks_count, 0), 4), created_at
         FROM study_plans
-        WHERE user_id = $1 AND active = TRUE
+        WHERE user_id = $1
         ORDER BY created_at DESC
         LIMIT 1
     `, userID).Scan(&planExamID, &planTarget, &planWeeks, &planCreated); err == nil && planTarget > 0 {

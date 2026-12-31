@@ -14,13 +14,13 @@
         <div class="flex items-center gap-2.5 min-w-0">
             <a href="/exam/writing"
                class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 shrink-0">
-                ←
+                <i class="ic ic-back"></i>
             </a>
             <div class="min-w-0">
-                <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#785819]">
+                <span class="hidden sm:block text-xs font-semibold text-[#3B38D0]">
                     {{.Question.ExamLabel}} · {{.Question.TaskLabel}}
                 </span>
-                <h2 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">{{.Question.Title}}</h2>
+                <h2 class="text-sm sm:text-base font-semibold text-slate-900 truncate">{{taskTitle .Question.Title}}</h2>
             </div>
         </div>
 
@@ -28,50 +28,50 @@
             <!-- Timer Pill -->
             <button type="button"
                     @click="toggleTimer()"
-                    title="Click to pause/resume timer"
+                    title="Jeda atau lanjutkan waktu"
                     :class="secondsLeft < 180 ? 'bg-rose-100 text-rose-700 border-rose-200' : 'bg-white text-slate-800 border-slate-200'"
-                    class="px-3 py-1.5 rounded-full border text-xs font-extrabold flex items-center gap-1.5 shadow-2xs">
-                <span>⏱️</span>
+                    class="px-3 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-1.5">
+                <i class="ic ic-clock"></i>
                 <span x-text="formattedTime"></span>
             </button>
 
             <!-- Word Counter Pill -->
-            <div :class="wordCount >= minWords ? 'bg-[#E6F7EE] text-emerald-700 border-emerald-200' : 'bg-[#FEF3C7] text-[#785819] border-amber-200'"
-                 class="px-3 py-1.5 rounded-full border text-xs font-extrabold">
-                <span x-text="wordCount"></span> / <span x-text="minWords"></span> words
+            <div :class="wordCount >= minWords ? 'bg-[#E6F7EE] text-emerald-700 border-emerald-200' : 'bg-slate-100 text-[#3B38D0] border-slate-200'"
+                 class="px-3 py-1.5 rounded-full border text-xs font-semibold">
+                <span x-text="wordCount"></span> / <span x-text="minWords"></span> kata
             </div>
         </div>
     </div>
 
     <!-- PROMPT CARD -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-2.5">
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-2.5">
         <div class="flex items-center justify-between">
-            <span class="px-3 py-0.5 rounded-full bg-[#FEF3C7] text-[#785819] text-[11px] font-extrabold">
-                Exam Prompt
+            <span class="px-3 py-0.5 rounded-full bg-slate-100 text-[#3B38D0] text-xs font-semibold">
+                Soal
             </span>
-            <span class="text-[11px] font-semibold text-slate-400">Minimum {{.Question.MinWords}} words</span>
+            <span class="text-xs font-semibold text-slate-400">Minimal {{.Question.MinWords}} kata</span>
         </div>
         <p class="text-sm sm:text-base text-slate-800 font-medium leading-relaxed whitespace-pre-line">{{.Question.PromptText}}</p>
     </div>
 
     <!-- ERROR BANNER -->
     <div x-show="errorMsg" x-transition
-         class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center justify-between gap-3">
+         class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center justify-between gap-3">
         <span x-text="errorMsg"></span>
-        <button type="button" @click="errorMsg = ''" class="text-rose-500 hover:text-rose-800">✕</button>
+        <button type="button" @click="errorMsg = ''" class="text-rose-500 hover:text-rose-800"><i class="ic ic-x"></i></button>
     </div>
 
     <!-- EDITOR TEXTAREA (Hidden saat Result Panel tampil) -->
-    <div x-show="result === null" class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-6 shadow-sm space-y-3">
+    <div x-show="result === null" class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-6 space-y-3">
         <div class="flex items-center justify-between text-xs text-slate-400">
-            <span>Write your complete response below</span>
+            <span>Jawabanmu</span>
             <span x-show="draftSavedText" class="text-emerald-600 font-semibold" x-text="draftSavedText"></span>
         </div>
 
-        <textarea x-model="essay"
+        <textarea x-model="essay" lang="en" aria-label="Jawabanmu"
                   rows="16"
-                  placeholder="Start typing your essay here... Aim for clear topic sentences, cohesive linking phrases, and precise academic vocabulary."
-                  class="w-full rounded-2xl border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-200/60 p-4 text-sm sm:text-base text-slate-900 leading-relaxed outline-none resize-y transition"></textarea>
+                  placeholder="Tulis esaimu dalam bahasa Inggris"
+                  class="w-full rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 p-4 text-sm sm:text-base text-slate-900 leading-relaxed outline-none resize-y transition"></textarea>
     </div>
 
     <!-- RESULT PANEL (exam_writing_result.html) -->
@@ -79,22 +79,22 @@
 
     <!-- PAST ATTEMPTS MODAL -->
     <div x-show="showHistoryModal" x-transition
-         class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+         class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
         <div @click.outside="showHistoryModal = false"
-             class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[80vh] overflow-y-auto">
+             class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[80vh] overflow-y-auto">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-extrabold text-slate-900">Past Writing Attempts</h3>
-                <button type="button" @click="showHistoryModal = false" class="text-slate-400 hover:text-slate-800 font-bold">✕</button>
+                <h3 class="text-base font-semibold text-slate-900">Riwayat jawaban</h3>
+                <button type="button" @click="showHistoryModal = false" class="text-slate-400 hover:text-slate-800 font-semibold"><i class="ic ic-x"></i></button>
             </div>
 
             <div class="space-y-2.5">
                 {{range .Attempts}}
                 <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
                     <div>
-                        <p class="text-xs font-extrabold text-slate-900">Band / Score: {{printf "%.1f" .Score}}</p>
-                        <p class="text-[11px] text-slate-500">{{.CreatedAt}} · {{.Feedback.WordCount}} words</p>
+                        <p class="text-xs font-semibold text-slate-900">Skor {{printf "%.1f" .Score}}</p>
+                        <p class="text-xs text-slate-500">{{.CreatedAt}} · {{.Feedback.WordCount}} kata</p>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#785819] text-xs font-extrabold">
+                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-[#3B38D0] text-xs font-semibold">
                         {{printf "%.1f" .Score}}
                     </span>
                 </div>
@@ -111,23 +111,23 @@
         <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
             <button type="button"
                     @click="saveDraft()"
-                    class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition">
-                💾 Save Draft
+                    class="px-4 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+                Simpan draf
             </button>
 
             <div class="flex items-center gap-3">
                 <span class="hidden sm:inline text-xs font-semibold text-slate-500"
-                      x-text="wordCount < minWords ? (minWords - wordCount) + ' more words needed' : 'Ready to score'"></span>
+                      x-text="wordCount < minWords ? 'Kurang ' + (minWords - wordCount) + ' kata' : 'Siap dinilai'"></span>
 
                 <button type="button"
                         @click="submitEssay()"
                         :disabled="submitting"
-                        class="px-6 py-2.5 rounded-full bg-[#0B132B] hover:bg-slate-800 disabled:opacity-60 text-white text-xs sm:text-sm font-extrabold shadow-sm transition inline-flex items-center gap-2">
-                    <svg x-show="submitting" class="animate-spin h-4 w-4 text-amber-400" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" fill="none" viewBox="0 0 24 24">
+                        class="px-6 py-2.5 rounded-lg bg-[#3B38D0] hover:bg-indigo-800 disabled:opacity-60 text-white text-sm font-semibold transition inline-flex items-center gap-2">
+                    <svg x-show="submitting" class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
                     </svg>
-                    <span x-text="submitting ? 'Scoring with AI Examiner...' : 'Submit for AI Scoring →'"></span>
+                    <span x-text="submitting ? 'Sedang dinilai' : 'Nilai esai'"></span>
                 </button>
             </div>
         </div>
@@ -193,7 +193,7 @@ function writingEditorApp(cfg) {
             const saved = localStorage.getItem('engcoach_writing_draft_' + this.questionId);
             if (saved) {
                 this.essay = saved;
-                this.draftSavedText = 'Draft restored';
+                this.draftSavedText = 'Draf dipulihkan';
             }
             this.startTimer();
         },
@@ -212,13 +212,13 @@ function writingEditorApp(cfg) {
 
         saveDraft() {
             localStorage.setItem('engcoach_writing_draft_' + this.questionId, this.essay);
-            this.draftSavedText = 'Saved at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            this.draftSavedText = 'Tersimpan pukul ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         },
 
         async submitEssay() {
             this.errorMsg = '';
             if (this.wordCount < this.minWords) {
-                this.errorMsg = `Minimum ${this.minWords} kata diperlukan (saat ini baru ${this.wordCount} kata).`;
+                this.errorMsg = `Esai minimal ${this.minWords} kata. Sekarang baru ${this.wordCount} kata.`;
                 return;
             }
 

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"slices"
 	"sync"
 	"time"
 
@@ -87,46 +88,50 @@ func randomSessionID() string {
 	return "plc_" + hex.EncodeToString(b)
 }
 
-func (s *PlacementService) generateSingleQuestion(ctx context.Context, examID, section, difficulty string, idx int) (PlacementQuestion, error) {
+func (s *PlacementService) generateQuestions(ctx context.Context, examID, section, difficulty string, count int) ([]PlacementQuestion, error) {
 	var raw struct {
-		Passage      string   `json:"passage"`
-		Question     string   `json:"question"`
-		Options      []string `json:"options"`
-		CorrectIndex int      `json:"correct_index"`
-		Explanation  string   `json:"explanation"`
+		Questions []struct {
+			Passage      string   `json:"passage"`
+			Question     string   `json:"question"`
+			Options      []string `json:"options"`
+			CorrectIndex int      `json:"correct_index"`
+			Explanation  string   `json:"explanation"`
+		} `json:"questions"`
 	}
 
-	userPrompt := prompt.GenerateQuestionPrompt(examID, section, difficulty)
 	messages := []llm.ChatMessage{
 		{Role: "system", Content: "You are an official English placement exam generator. Output ONLY valid strict JSON."},
-		{Role: "user", Content: userPrompt},
+		{Role: "user", Content: prompt.GenerateQuestionsPrompt(examID, section, difficulty, count)},
 	}
-
 	if err := s.llm.ChatJSON(ctx, messages, &raw); err != nil {
-		return PlacementQuestion{}, err
+		return nil, err
 	}
 
-	if len(raw.Options) < 4 || raw.Question == "" {
-		return PlacementQuestion{}, errors.New("format soal LLM tidak lengkap")
+	var out []PlacementQuestion
+	for _, q := range raw.Questions {
+		// Soal tanpa kunci yang sah dibuang, supaya jawaban benar tidak dinilai salah.
+		if q.Question == "" || len(q.Options) != 4 || q.CorrectIndex < 0 || q.CorrectIndex > 3 || len(out) == count {
+			continue
+		}
+		out = append(out, PlacementQuestion{
+			Section:      section,
+			Difficulty:   difficulty,
+			Passage:      q.Passage,
+			Question:     q.Question,
+			Options:      q.Options,
+			CorrectIndex: q.CorrectIndex,
+			Explanation:  q.Explanation,
+			UserAnswer:   -1,
+		})
 	}
-	if raw.CorrectIndex < 0 || raw.CorrectIndex >= len(raw.Options) {
-		raw.CorrectIndex = 0
+	if len(out) == 0 {
+		return nil, fmt.Errorf("tidak ada soal %s yang sah dari LLM", section)
 	}
-
-	return PlacementQuestion{
-		Index:        idx,
-		Section:      section,
-		Difficulty:   difficulty,
-		Passage:      raw.Passage,
-		Question:     raw.Question,
-		Options:      raw.Options[:4],
-		CorrectIndex: raw.CorrectIndex,
-		Explanation:  raw.Explanation,
-		UserAnswer:   -1,
-	}, nil
+	return out, nil
 }
 
-// StartPlacement generates 20 adaptive items via LLM (5 grammar easy, 5 vocab medium, 5 reading mini, 5 listening mini)
+// StartPlacement menyiapkan 20 soal: 5 per bagian. Satu panggilan AI per bagian,
+// karena satu panggilan per soal melewati batas token per menit.
 func (s *PlacementService) StartPlacement(ctx context.Context, userID int64, examID string) (*PlacementSession, error) {
 	if examID == "" {
 		examID = "ielts_academic"
@@ -135,54 +140,37 @@ func (s *PlacementService) StartPlacement(ctx context.Context, userID int64, exa
 		return nil, errors.New("LLM client belum terkonfigurasi")
 	}
 
-	type blueprint struct {
-		section    string
-		difficulty string
+	const perSection = 5
+	sections := []struct{ name, difficulty string }{
+		{"grammar", "easy"}, {"vocabulary", "medium"}, {"reading", "medium"}, {"listening", "medium"},
 	}
-
-	var plan []blueprint
-	for i := 0; i < 5; i++ {
-		plan = append(plan, blueprint{"grammar", "easy"})
-	}
-	for i := 0; i < 5; i++ {
-		plan = append(plan, blueprint{"vocabulary", "medium"})
-	}
-	for i := 0; i < 5; i++ {
-		plan = append(plan, blueprint{"reading", "medium"})
-	}
-	for i := 0; i < 5; i++ {
-		plan = append(plan, blueprint{"listening", "medium"})
-	}
-
-	questions := make([]PlacementQuestion, len(plan))
+	parts := make([][]PlacementQuestion, len(sections))
+	errs := make([]error, len(sections))
 	var wg sync.WaitGroup
-	sem := make(chan struct{}, 5) // Batasi 5 concurrency agar rate-limit LLM aman
-	var firstErr error
-	var errMu sync.Mutex
-
-	for i, bp := range plan {
+	for i, sec := range sections {
 		wg.Add(1)
-		go func(idx int, sec, diff string) {
+		go func() {
 			defer wg.Done()
-			sem <- struct{}{}
-			defer func() { <-sem }()
-
-			q, err := s.generateSingleQuestion(ctx, examID, sec, diff, idx)
-			if err != nil {
-				errMu.Lock()
-				if firstErr == nil {
-					firstErr = err
-				}
-				errMu.Unlock()
-				return
+			// AI kadang memberi kurang dari yang diminta: minta lagi kekurangannya saja.
+			for try := 0; try < 3 && len(parts[i]) < perSection; try++ {
+				more, err := s.generateQuestions(ctx, examID, sec.name, sec.difficulty, perSection-len(parts[i]))
+				parts[i] = append(parts[i], more...)
+				errs[i] = err
 			}
-			questions[idx] = q
-		}(i, bp.section, bp.difficulty)
+			if len(parts[i]) == perSection {
+				errs[i] = nil
+			} else if errs[i] == nil {
+				errs[i] = fmt.Errorf("soal %s hanya %d dari %d", sec.name, len(parts[i]), perSection)
+			}
+		}()
 	}
 	wg.Wait()
-
-	if firstErr != nil {
-		return nil, fmt.Errorf("gagal menyiapkan soal placement test: %w", firstErr)
+	if err := errors.Join(errs...); err != nil {
+		return nil, fmt.Errorf("gagal menyiapkan soal placement test: %w", err)
+	}
+	questions := slices.Concat(parts...)
+	for i := range questions {
+		questions[i].Index = i
 	}
 
 	sess := &PlacementSession{
@@ -274,10 +262,14 @@ func (s *PlacementService) SubmitAnswer(ctx context.Context, userID int64, sessi
 
 	// Regenerasi soal berikutnya secara adaptif jika target difficulty berubah
 	if needAdapt && s.llm != nil {
-		if adaptedQ, err := s.generateSingleQuestion(ctx, examID, nextSection, nextDiff, nextIdx); err == nil {
+		// Kalau AI lambat atau sibuk, soal yang sudah siap tetap dipakai.
+		adaptCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
+		defer cancel()
+		if adapted, err := s.generateQuestions(adaptCtx, examID, nextSection, nextDiff, 1); err == nil {
+			adapted[0].Index = nextIdx
 			s.mu.Lock()
 			if curSess, exists := s.sessions[sessionID]; exists && nextIdx < len(curSess.Questions) {
-				curSess.Questions[nextIdx] = adaptedQ
+				curSess.Questions[nextIdx] = adapted[0]
 			}
 			s.mu.Unlock()
 		}

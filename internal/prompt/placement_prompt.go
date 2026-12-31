@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-func GenerateQuestionPrompt(examID, section, difficulty string) string {
+func GenerateQuestionsPrompt(examID, section, difficulty string, count int) string {
 	examLabel := "IELTS Academic"
 	if strings.Contains(strings.ToLower(examID), "toefl") {
 		examLabel = "TOEFL iBT"
@@ -26,14 +26,14 @@ func GenerateQuestionPrompt(examID, section, difficulty string) string {
 	}
 
 	return fmt.Sprintf(`You are an official %s test item writer.
-Generate 1 adaptive diagnostic multiple-choice question.
+Generate %d different adaptive diagnostic multiple-choice questions. Vary the topics and the position of the correct option.
 - Exam: %s
 - Section: %s
 - Difficulty: %s (calibrate vocabulary & syntactic complexity strictly to %s level)
 - Instruction: %s
 
 Return ONLY valid strict JSON with this exact schema (no markdown fences, no commentary):
-{
+{"questions": [{
   "passage": "Optional short reading passage or listening audio transcript (empty string for grammar/vocab)",
   "question": "Clear question stem",
   "options": [
@@ -44,7 +44,7 @@ Return ONLY valid strict JSON with this exact schema (no markdown fences, no com
   ],
   "correct_index": 1,
   "explanation": "Concise 1-sentence explanation why this option is correct"
-}`, examLabel, examLabel, section, difficulty, difficulty, sectionSpec)
+}]}`, examLabel, count, examLabel, section, difficulty, difficulty, sectionSpec)
 }
 
 func EstimateBandPrompt(answersSummary string) string {
@@ -67,7 +67,7 @@ Return ONLY valid strict JSON with this exact schema (no markdown fences, no com
     "reading": 78,
     "listening": 60
   },
-  "summary": "2-sentence diagnostic overview of current strengths and primary bottlenecks",
+  "summary": "2 kalimat singkat dalam bahasa Indonesia yang mudah: apa yang sudah bagus dan apa yang paling perlu dilatih. Sapa dengan kamu",
   "recommended_target": 7.5,
   "recommended_weeks": 8
 }
@@ -88,7 +88,7 @@ Create a personalized %d-week structured study plan to reach target band %.1f, p
 Return ONLY valid strict JSON with this exact schema (no markdown fences, no commentary):
 {
   "title": "%d-Week Personalized %s Roadmap to %.1f",
-  "focus_summary": "Short strategy note explaining how weekly tasks target weak areas",
+  "focus_summary": "1 sampai 2 kalimat dalam bahasa Indonesia yang mudah: apa yang dilatih lebih dulu dan kenapa. Sapa dengan kamu",
   "weeks": [
     {
       "week": 1,

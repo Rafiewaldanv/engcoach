@@ -1,21 +1,19 @@
 {{template "layout" .}}
 
 {{define "content"}}
-<div class="flex-1 flex flex-col items-center justify-center p-6 text-center" x-data="{ ready: true }">
-    <div class="max-w-md space-y-4">
-        <span class="inline-block px-3 py-1 text-xs font-semibold tracking-wider text-indigo-700 uppercase bg-indigo-100 rounded-full">
-            IELTS &amp; TOEFL AI Prep
-        </span>
-        <h1 class="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
-            EngCoach
-        </h1>
-        <p class="text-slate-600">
-            Latihan IELTS, TOEFL, dan percakapan bahasa Inggris dengan penjelasan bahasa Indonesia.
-        </p>
-        <div class="pt-4 flex items-center justify-center gap-3">
-            <a href="/login" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">Masuk</a>
-            <a href="/register" class="px-5 py-2.5 text-sm font-medium text-indigo-700 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50 transition">Daftar</a>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
+<div class="flex-1 flex flex-col bg-[#2E2BB0] text-white">
+    <header class="w-full max-w-6xl mx-auto px-5 sm:px-8 h-20 flex items-center justify-between">
+        <span class="flex items-center gap-3 font-semibold"><span class="brand-mark ring-1 ring-white/30" aria-hidden="true"></span>EngCoach</span>
+        <a href="/login" class="h-11 px-4 inline-flex items-center rounded-lg text-sm font-semibold hover:bg-white/10 transition-colors">Masuk</a>
+    </header>
+    <div class="flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 pt-6 pb-16 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <div class="space-y-6">
+            <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight leading-tight">Bicara dan tulis bahasa Inggris, langsung dikoreksi</h1>
+            <p class="max-w-md text-lg text-indigo-100">Dengar cerita pendek, ceritakan lagi, lalu tulis. Penjelasannya dalam bahasa Indonesia.</p>
+            <a href="/register" class="h-12 px-6 inline-flex items-center rounded-lg keep-light bg-white text-[#3B38D0] text-sm font-semibold hover:bg-indigo-50 transition-colors">Buat akun</a>
         </div>
+        {{template "correctionPaper"}}
     </div>
 </div>
 {{end}}

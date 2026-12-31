@@ -60,6 +60,7 @@
                     this.error = data.error || 'Permintaan gagal. Coba lagi.';
                     return;
                 }
+                if (data.reset) { location.href = data.reset; return; }
                 if (mode === 'forgot') { this.emailed = data.emailed; this.sent = true; return; }
                 const owner = data.email || email;
                 this.remember(owner);

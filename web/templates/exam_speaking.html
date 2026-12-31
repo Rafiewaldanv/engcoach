@@ -325,35 +325,33 @@
     <!-- Top Navigation Bar -->
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
-            <a href="/exam" class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700 hover:text-indigo-600 transition">
-                &larr; Exam Prep
+            <a href="/exam" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:text-indigo-600 transition">
+                <i class="ic ic-back"></i> Ujian
             </a>
-            <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">
-                IELTS Speaking &middot; Part 2 Cue Cards
+            <span class="px-3 py-1 rounded-full bg-indigo-50 text-[#3B38D0] text-xs font-semibold">
+                IELTS Speaking Part 2
             </span>
         </div>
 
         <div class="flex items-center gap-2">
-            <span x-show="source" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold"
-                  x-text="'MCP: ' + source"></span>
             <button type="button" @click="loadCueCards()"
-                    class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:text-indigo-600 cursor-pointer">
-                Refresh Topics
+                    class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:text-indigo-600 cursor-pointer">
+                Muat ulang topik
             </button>
         </div>
     </div>
 
     <!-- Loading State -->
-    <div x-show="loading" class="rounded-3xl bg-white border border-slate-200/80 p-10 text-center space-y-2 shadow-sm">
-        <p class="text-sm font-extrabold text-slate-800">Memuat daftar Cue Cards dari YoushowIELTS MCP...</p>
-        <p class="text-xs text-slate-400">Menghubungkan proxy backend ke API IELTS Speaking Part 2</p>
+    <div x-show="loading" class="rounded-2xl bg-white border border-slate-200/80 p-10 text-center space-y-2">
+        <p class="text-sm font-semibold text-slate-800">Memuat topik bicara</p>
+        <p class="text-xs text-slate-400">Tunggu sebentar</p>
     </div>
 
     <!-- Error State -->
-    <div x-show="!loading && errorMsg" class="rounded-3xl bg-rose-50 border border-rose-200 p-6 text-center space-y-3">
-        <p class="text-sm font-extrabold text-rose-800" x-text="errorMsg"></p>
+    <div x-show="!loading && errorMsg" class="rounded-2xl bg-rose-50 border border-rose-200 p-6 text-center space-y-3">
+        <p class="text-sm font-semibold text-rose-800" x-text="errorMsg"></p>
         <button type="button" @click="loadCueCards()"
-                class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">
+                class="px-4 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer">
             Coba Lagi
         </button>
     </div>
@@ -362,33 +360,33 @@
     <div x-show="!loading && !errorMsg && cueCards.length > 0" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- Left Column: Cue Card Topic List -->
-        <div class="lg:col-span-4 rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm space-y-3.5">
+        <div class="lg:col-span-4 rounded-2xl bg-white border border-slate-200/80 p-4 sm:p-5 space-y-3.5">
             <div class="flex items-center justify-between">
-                <h2 class="text-sm font-extrabold text-slate-900">Cue Card Topics</h2>
-                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold"
-                      x-text="filteredCards().length + ' topics'"></span>
+                <h2 class="text-sm font-semibold text-slate-900">Topik</h2>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold"
+                      x-text="filteredCards().length + ' topik'"></span>
             </div>
 
             <input type="text"
                    x-model="searchQuery"
-                   placeholder="Cari topik speaking..."
-                   class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500">
+                   placeholder="Cari topik"
+                   class="w-full px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500">
 
             <div class="space-y-2 max-h-[540px] overflow-y-auto pr-1">
                 <template x-for="(card, idx) in filteredCards()" :key="card.id || idx">
                     <button type="button"
                             @click="selectCardById(card)"
                             :class="activeCard() && activeCard().id === card.id
-                                ? 'border-indigo-500 bg-indigo-50/70 shadow-xs'
+                                ? 'border-indigo-500 bg-indigo-50/70 '
                                 : 'border-slate-200/80 bg-slate-50/50 hover:border-indigo-300 hover:bg-white'"
                             class="w-full text-left p-3.5 rounded-2xl border transition space-y-1 cursor-pointer">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600"
+                            <span class="text-xs font-semibold text-[#3B38D0]"
                                   x-text="card.category || 'Part 2'"></span>
                             <span x-show="activeCard() && activeCard().id === card.id"
-                                  class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                                  class="w-2 h-2 rounded-full bg-[#3B38D0]"></span>
                         </div>
-                        <p class="text-xs sm:text-sm font-extrabold text-slate-900 line-clamp-2"
+                        <p class="text-sm font-semibold text-slate-900 line-clamp-2"
                            x-text="card.title"></p>
                     </button>
                 </template>
@@ -399,50 +397,50 @@
         <div class="lg:col-span-8 space-y-5" x-show="activeCard().id">
 
             <!-- Cue Card Display & Mic Recorder -->
-            <div class="rounded-3xl bg-white border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
+            <div class="rounded-2xl bg-white border border-slate-200/80 p-6 sm:p-8 space-y-6">
                 <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
                     <div class="space-y-1">
-                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-extrabold"
+                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold"
                               x-text="(activeCard().part || 'Part 2') + ' \u00B7 ' + (activeCard().category || 'Cue Card')"></span>
-                        <p class="text-xs text-slate-400 font-medium">You have 1 minute to prepare, then speak for 1&ndash;2 minutes.</p>
+                        <p class="text-xs text-slate-400 font-medium">Siapkan 1 menit, lalu bicara 1 sampai 2 menit.</p>
                     </div>
 
                     <!-- 1-Minute Prep Timer -->
                     <div class="flex items-center gap-2 bg-slate-50 border border-slate-200/80 px-3.5 py-2 rounded-2xl">
                         <div>
-                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Prep Timer</p>
-                            <p class="text-base font-extrabold tabular-nums"
+                            <p class="text-xs font-semibold text-slate-400">Persiapan</p>
+                            <p class="text-base font-semibold tabular-nums"
                                :class="prepSeconds <= 10 ? 'text-rose-600' : 'text-slate-900'"
                                x-text="formatSeconds(prepSeconds)"></p>
                         </div>
                         <button type="button"
                                 @click="togglePrepTimer()"
-                                :class="prepRunning ? 'bg-amber-500 text-white' : 'bg-indigo-600 text-white'"
-                                class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer"
-                                x-text="prepRunning ? 'Pause' : 'Start 1m'"></button>
+                                :class="prepRunning ? 'bg-slate-1000 text-white' : 'bg-[#3B38D0] text-white'"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
+                                x-text="prepRunning ? 'Jeda' : 'Mulai'"></button>
                         <button type="button"
                                 @click="resetPrepTimer()"
-                                class="px-2.5 py-1.5 rounded-xl bg-slate-200/70 text-slate-700 text-xs font-bold hover:bg-slate-200 cursor-pointer">
-                            Reset
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-200/70 text-slate-700 text-xs font-semibold hover:bg-slate-200 cursor-pointer">
+                            Ulang
                         </button>
                     </div>
                 </div>
 
                 <!-- Cue Card Topic & Bullet Prompts -->
-                <div class="max-w-2xl mx-auto rounded-2xl bg-gradient-to-br from-indigo-50/80 via-white to-slate-50 border border-indigo-100 p-6 sm:p-7 space-y-4">
-                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug"
+                <div class="max-w-2xl mx-auto rounded-2xl bg-slate-50 border border-slate-200 p-6 sm:p-7 space-y-4">
+                    <h1 class="text-lg sm:text-xl font-semibold text-slate-900 leading-snug"
                         x-text="activeCard().title"></h1>
 
                     <p x-show="activeCard().prompt && activeCard().prompt !== activeCard().title"
-                       class="text-xs sm:text-sm text-slate-600 leading-relaxed"
+                       class="text-sm text-slate-600 leading-relaxed"
                        x-text="activeCard().prompt"></p>
 
                     <div class="space-y-2 pt-1">
-                        <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">You should say:</p>
+                        <p class="text-xs font-semibold text-[#3B38D0]">You should say:</p>
                         <ul class="space-y-2">
                             <template x-for="(point, pIdx) in (activeCard().bullet_points || [])" :key="pIdx">
-                                <li class="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 font-medium">
-                                    <span class="w-5 h-5 rounded-full bg-indigo-600/10 text-indigo-700 text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 mt-0.5"
+                                <li class="flex items-start gap-2.5 text-sm text-slate-700 font-medium">
+                                    <span class="w-5 h-5 rounded-full bg-indigo-600/10 text-[#3B38D0] text-xs font-semibold inline-flex items-center justify-center shrink-0 mt-0.5"
                                           x-text="pIdx + 1"></span>
                                     <span x-text="point"></span>
                                 </li>
@@ -452,11 +450,11 @@
 
                     <div x-show="activeCard().follow_ups && activeCard().follow_ups.length > 0"
                          class="pt-4 mt-4 border-t border-indigo-100/80 space-y-2">
-                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Part 3 Follow-Up Discussion:</p>
+                        <p class="text-xs font-semibold text-slate-500">Part 3 Follow-Up Discussion:</p>
                         <ul class="space-y-1.5">
                             <template x-for="(fq, fIdx) in (activeCard().follow_ups || [])" :key="fIdx">
                                 <li class="text-xs text-slate-600 flex items-start gap-2">
-                                    <span class="text-indigo-500 font-bold">&bull;</span>
+                                    <span class="text-indigo-500 font-semibold">&bull;</span>
                                     <span x-text="fq"></span>
                                 </li>
                             </template>
@@ -469,9 +467,9 @@
                     <button type="button"
                             @click="toggleRecording()"
                             :class="isRecording
-                                ? 'bg-rose-600 hover:bg-rose-700 ring-8 ring-rose-500/20 animate-pulse'
-                                : 'bg-[#4F46E5] hover:bg-[#4338CA] ring-8 ring-indigo-500/10'"
-                            class="w-16 h-16 rounded-full text-white flex items-center justify-center shadow-lg transition cursor-pointer"
+                                ? 'bg-rose-600 hover:bg-rose-700 ring-8 ring-rose-500/20'
+                                : 'bg-[#3B38D0] hover:bg-indigo-800 ring-8 ring-indigo-500/10'"
+                            class="w-16 h-16 rounded-full text-white flex items-center justify-center transition cursor-pointer"
                             :title="isRecording ? 'Stop Recording' : 'Start Recording'">
                         <svg x-show="!isRecording" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
@@ -483,51 +481,51 @@
                     </button>
 
                     <div class="space-y-0.5">
-                        <p class="text-xs sm:text-sm font-extrabold"
+                        <p class="text-sm font-semibold"
                            :class="isRecording ? 'text-rose-600' : 'text-slate-800'"
-                           x-text="isRecording ? ('Recording Speaking... ' + formatSeconds(speakSeconds)) : 'Tap Microphone to Start Speaking'"></p>
-                        <p class="text-[11px] text-slate-400">
-                            Target speaking duration: 01:00 &ndash; 02:00 minutes
+                           x-text="isRecording ? ('Merekam ' + formatSeconds(speakSeconds)) : 'Tekan mikrofon untuk mulai'"></p>
+                        <p class="text-xs text-slate-400">
+                            Target 1 sampai 2 menit
                         </p>
                     </div>
                 </div>
             </div>
 
             <!-- Transcript & AI Examiner Evaluation Card -->
-            <div class="rounded-3xl bg-white border border-slate-200/80 p-6 sm:p-7 shadow-sm space-y-5">
+            <div class="rounded-2xl bg-white border border-slate-200/80 p-6 sm:p-7 space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h2 class="text-base font-extrabold text-slate-900">Speaking Transcript &amp; AI Examiner</h2>
-                        <p class="text-xs text-slate-500">Rekam suara Anda atau ketik jawaban di bawah, lalu jalankan penilaian 4 kriteria IELTS</p>
+                        <h2 class="text-base font-semibold text-slate-900">Transkrip dan penilaian</h2>
+                        <p class="text-xs text-slate-500">Rekam atau ketik jawaban, lalu minta penilaian</p>
                     </div>
-                    <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold"
-                          x-text="wordCount() + ' words \u00B7 ' + formatSeconds(speakSeconds)"></span>
+                    <span class="px-3 py-1 rounded-full bg-indigo-50 text-[#3B38D0] text-xs font-semibold"
+                          x-text="wordCount() + ' kata, ' + formatSeconds(speakSeconds)"></span>
                 </div>
 
                 <!-- Audio Playback if recorded -->
                 <div x-show="recordedAudioUrl" class="pt-1">
-                    <audio :src="recordedAudioUrl" controls class="w-full h-10 rounded-xl"></audio>
+                    <audio :src="recordedAudioUrl" controls class="w-full h-10 rounded-lg"></audio>
                 </div>
 
                 <!-- Live / Editable Transcript Box -->
                 <div class="space-y-2">
-                    <label class="text-xs font-extrabold text-slate-700">Speech Transcript</label>
+                    <label class="text-xs font-semibold text-slate-700">Transkrip</label>
                     <textarea x-model="transcript"
                               rows="4"
-                              placeholder="Transkrip suara Anda akan muncul otomatis di sini saat berbicara (atau ketik jawaban speaking Anda secara manual untuk langsung dinilai AI)..."
-                              class="w-full rounded-2xl bg-slate-50 border border-slate-200 p-4 text-xs sm:text-sm text-slate-800 leading-relaxed focus:outline-none focus:border-indigo-500"></textarea>
-                    <p x-show="interimTranscript" class="text-xs italic text-indigo-600" x-text="'Listening: ' + interimTranscript"></p>
+                              placeholder="Ucapanmu muncul di sini. Bisa juga diketik."
+                              class="w-full rounded-2xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-800 leading-relaxed focus:outline-none focus:border-indigo-500"></textarea>
+                    <p x-show="interimTranscript" class="text-xs italic text-[#3B38D0]" x-text="interimTranscript"></p>
 
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <p x-show="evalError" class="text-xs font-bold text-rose-600" x-text="evalError"></p>
+                        <p x-show="evalError" class="text-xs font-semibold text-rose-600" x-text="evalError"></p>
                         <div class="ml-auto">
                             <button type="button"
                                     @click="evaluateSpeaking()"
                                     :disabled="evaluating || wordCount() < 5"
-                                    :class="(evaluating || wordCount() < 5) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-indigo-700 cursor-pointer'"
-                                    class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold transition shadow-xs">
-                                <span x-show="!evaluating">Evaluate Band Score &rarr;</span>
-                                <span x-show="evaluating">Analyzing Speaking...</span>
+                                    :class="(evaluating || wordCount() < 5) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-indigo-800 cursor-pointer'"
+                                    class="px-5 py-2.5 rounded-lg bg-[#3B38D0] text-white text-xs font-semibold transition">
+                                <span x-show="!evaluating">Nilai jawaban</span>
+                                <span x-show="evaluating">Sedang menilai</span>
                             </button>
                         </div>
                     </div>
@@ -535,42 +533,42 @@
 
                 <!-- AI Evaluation Result Panel -->
                 <div x-show="evaluation" x-cloak class="pt-4 border-t border-slate-100 space-y-5">
-                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 p-5 text-white">
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl panel-ink bg-[#3B38D0] p-5 text-white">
                         <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-100">Official IELTS Speaking Assessment</p>
-                            <h3 class="text-lg font-extrabold mt-0.5">Estimated Overall Band Score</h3>
-                            <p class="text-[11px] text-indigo-100 mt-0.5" x-text="'Engine: ' + (evaluation && evaluation.evaluator ? evaluation.evaluator : 'AI Examiner')"></p>
+                            <p class="text-xs font-semibold text-indigo-100">Perkiraan AI, bukan skor resmi</p>
+                            <h3 class="text-lg font-semibold mt-0.5">Perkiraan band</h3>
+                            <p class="text-xs text-indigo-100 mt-0.5" x-text="'Engine: ' + (evaluation && evaluation.evaluator ? evaluation.evaluator : 'AI Examiner')"></p>
                         </div>
-                        <div class="px-5 py-3 rounded-2xl bg-white/15 backdrop-blur-xs text-center">
-                            <span class="text-3xl font-black tabular-nums" x-text="evaluation ? Number(evaluation.overall_band).toFixed(1) : '0.0'"></span>
-                            <span class="text-xs font-bold text-indigo-100 block">/ 9.0</span>
+                        <div class="px-5 py-3 rounded-2xl bg-white/15 text-center">
+                            <span class="text-3xl font-semibold tabular-nums" x-text="evaluation ? Number(evaluation.overall_band).toFixed(1) : '0.0'"></span>
+                            <span class="text-xs font-semibold text-indigo-100 block">/ 9.0</span>
                         </div>
                     </div>
 
                     <!-- 4 Official Criteria Breakdown -->
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                         <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
-                            <p class="text-[11px] font-bold text-slate-500">Fluency &amp; Coherence</p>
-                            <p class="text-xl font-extrabold text-indigo-600 mt-1" x-text="evaluation ? Number(evaluation.fluency_coherence).toFixed(1) : '-'"></p>
+                            <p class="text-xs font-semibold text-slate-500">Fluency &amp; Coherence</p>
+                            <p class="text-xl font-semibold text-[#3B38D0] mt-1" x-text="evaluation ? Number(evaluation.fluency_coherence).toFixed(1) : '-'"></p>
                         </div>
                         <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
-                            <p class="text-[11px] font-bold text-slate-500">Lexical Resource</p>
-                            <p class="text-xl font-extrabold text-indigo-600 mt-1" x-text="evaluation ? Number(evaluation.lexical_resource).toFixed(1) : '-'"></p>
+                            <p class="text-xs font-semibold text-slate-500">Lexical Resource</p>
+                            <p class="text-xl font-semibold text-[#3B38D0] mt-1" x-text="evaluation ? Number(evaluation.lexical_resource).toFixed(1) : '-'"></p>
                         </div>
                         <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
-                            <p class="text-[11px] font-bold text-slate-500">Grammar Range</p>
-                            <p class="text-xl font-extrabold text-indigo-600 mt-1" x-text="evaluation ? Number(evaluation.grammatical_range).toFixed(1) : '-'"></p>
+                            <p class="text-xs font-semibold text-slate-500">Grammar Range</p>
+                            <p class="text-xl font-semibold text-[#3B38D0] mt-1" x-text="evaluation ? Number(evaluation.grammatical_range).toFixed(1) : '-'"></p>
                         </div>
                         <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
-                            <p class="text-[11px] font-bold text-slate-500">Pronunciation</p>
-                            <p class="text-xl font-extrabold text-indigo-600 mt-1" x-text="evaluation ? Number(evaluation.pronunciation).toFixed(1) : '-'"></p>
+                            <p class="text-xs font-semibold text-slate-500">Pronunciation</p>
+                            <p class="text-xl font-semibold text-[#3B38D0] mt-1" x-text="evaluation ? Number(evaluation.pronunciation).toFixed(1) : '-'"></p>
                         </div>
                     </div>
 
                     <!-- Examiner Feedback & Strengths -->
                     <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 sm:p-5 space-y-3">
-                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Examiner Feedback</h4>
-                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed" x-text="evaluation && evaluation.feedback"></p>
+                        <h4 class="text-xs font-semibold text-slate-700">Masukan</h4>
+                        <p class="text-sm text-slate-700 leading-relaxed" x-text="evaluation && evaluation.feedback"></p>
                         <ul class="space-y-1.5 pt-1" x-show="evaluation && evaluation.strengths && evaluation.strengths.length > 0">
                             <template x-for="(st, sIdx) in (evaluation ? (evaluation.strengths || []) : [])" :key="sIdx">
                                 <li class="text-xs text-emerald-700 font-semibold flex items-start gap-2">
@@ -583,37 +581,37 @@
 
                     <!-- Sentence-by-Sentence Phrasing Improvements -->
                     <div x-show="evaluation && evaluation.improvements && evaluation.improvements.length > 0" class="space-y-2.5">
-                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Natural Phrasing &amp; Grammar Upgrades</h4>
+                        <h4 class="text-xs font-semibold text-slate-700">Natural Phrasing &amp; Grammar Upgrades</h4>
                         <template x-for="(imp, iIdx) in (evaluation ? (evaluation.improvements || []) : [])" :key="iIdx">
                             <div class="rounded-2xl border border-slate-200/80 p-4 space-y-1.5 bg-white">
                                 <p class="text-xs text-rose-600 line-through" x-text="imp.original"></p>
-                                <p class="text-xs sm:text-sm font-bold text-emerald-700" x-text="imp.improved"></p>
-                                <p class="text-[11px] text-slate-500" x-text="imp.reason"></p>
+                                <p class="text-sm font-semibold text-emerald-700" x-text="imp.improved"></p>
+                                <p class="text-xs text-slate-500" x-text="imp.reason"></p>
                             </div>
                         </template>
                     </div>
 
                     <!-- Band 8.0+ Vocabulary Upgrades -->
                     <div x-show="evaluation && evaluation.vocabulary_upgrades && evaluation.vocabulary_upgrades.length > 0" class="space-y-2.5">
-                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Band 8.0+ Vocabulary Upgrades</h4>
+                        <h4 class="text-xs font-semibold text-slate-700">Band 8.0+ Vocabulary Upgrades</h4>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <template x-for="(voc, vIdx) in (evaluation ? (evaluation.vocabulary_upgrades || []) : [])" :key="vIdx">
                                 <div class="rounded-2xl bg-indigo-50/50 border border-indigo-100 p-3.5 space-y-1">
                                     <div class="flex items-center gap-2 text-xs">
                                         <span class="text-slate-500" x-text="voc.basic"></span>
-                                        <span class="text-indigo-500 font-bold">&rarr;</span>
-                                        <span class="font-extrabold text-indigo-700" x-text="voc.advanced"></span>
+                                        <span class="text-indigo-500 font-semibold">&rarr;</span>
+                                        <span class="font-semibold text-[#3B38D0]" x-text="voc.advanced"></span>
                                     </div>
-                                    <p class="text-[11px] text-slate-600 italic" x-text="voc.example"></p>
+                                    <p class="text-xs text-slate-600 italic" x-text="voc.example"></p>
                                 </div>
                             </template>
                         </div>
                     </div>
 
                     <!-- Model Band 8.5 Response -->
-                    <div x-show="evaluation && evaluation.sample_answer" class="rounded-2xl bg-amber-50/60 border border-amber-200/70 p-4 sm:p-5 space-y-2">
-                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Band 8.5 Model Response</h4>
-                        <p class="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line" x-text="evaluation && evaluation.sample_answer"></p>
+                    <div x-show="evaluation && evaluation.sample_answer" class="rounded-2xl bg-slate-100 border border-slate-200 p-4 sm:p-5 space-y-2">
+                        <h4 class="text-xs font-semibold text-slate-700">Band 8.5 Model Response</h4>
+                        <p class="text-sm text-slate-800 leading-relaxed whitespace-pre-line" x-text="evaluation && evaluation.sample_answer"></p>
                     </div>
                 </div>
             </div>

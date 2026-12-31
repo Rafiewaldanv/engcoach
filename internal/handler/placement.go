@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -28,23 +29,14 @@ func sanitizePlacementQuestion(q service.PlacementQuestion) service.PlacementQue
 
 // GET /exam/placement — halaman mulai & pengerjaan adaptif
 func (h *PlacementHandler) ShowPlacementPage(c echo.Context) error {
-	email, _ := c.Get("email").(string)
-	initial := "U"
-	if len(email) > 0 {
-		initial = strings.ToUpper(email[:1])
-	}
-
 	examID := strings.TrimSpace(c.QueryParam("exam"))
 	if examID == "" {
 		examID = "ielts_academic"
 	}
 
-	return c.Render(http.StatusOK, "exam_placement.html", map[string]any{
-		"Title":       "Adaptive Placement Test — EngCoach",
-		"UserInitial": initial,
-		"CurrentPath": "/exam",
-		"DefaultExam": examID,
-	})
+	data := buildExamPageData(c, "Adaptive Placement Test — EngCoach")
+	data["DefaultExam"] = examID
+	return c.Render(http.StatusOK, "exam_placement.html", data)
 }
 
 type startPlacementRequest struct {
@@ -63,6 +55,7 @@ func (h *PlacementHandler) StartPlacement(c echo.Context) error {
 
 	sess, err := h.placementSvc.StartPlacement(c.Request().Context(), userID, req.ExamID)
 	if err != nil {
+		log.Printf("[placement] mulai: %v", err)
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memulai placement test"})
 	}
 
@@ -130,23 +123,14 @@ func (h *PlacementHandler) ShowPlacementResult(c echo.Context) error {
 		return c.Redirect(http.StatusSeeOther, "/exam/placement")
 	}
 
-	email, _ := c.Get("email").(string)
-	initial := "U"
-	if len(email) > 0 {
-		initial = strings.ToUpper(email[:1])
-	}
-
 	res, err := h.placementSvc.GetPlacementResult(c.Request().Context(), userID, id)
 	if err != nil {
 		return c.Redirect(http.StatusSeeOther, "/exam/placement")
 	}
 
-	return c.Render(http.StatusOK, "exam_placement_result.html", map[string]any{
-		"Title":       "Diagnostic Result — EngCoach",
-		"UserInitial": initial,
-		"CurrentPath": "/exam",
-		"Result":      res,
-	})
+	data := buildExamPageData(c, "Diagnostic Result — EngCoach")
+	data["Result"] = res
+	return c.Render(http.StatusOK, "exam_placement_result.html", data)
 }
 
 type regeneratePlanRequest struct {
@@ -185,23 +169,14 @@ func (h *PlacementHandler) GenerateStudyPlanAPI(c echo.Context) error {
 // GET /exam/plan — render study plan
 func (h *PlacementHandler) ShowStudyPlanPage(c echo.Context) error {
 	userID, _ := c.Get("user_id").(int64)
-	email, _ := c.Get("email").(string)
-	initial := "U"
-	if len(email) > 0 {
-		initial = strings.ToUpper(email[:1])
-	}
-
 	plan, err := h.planSvc.GetLatestPlan(c.Request().Context(), userID)
 	if err != nil {
 		return c.Redirect(http.StatusSeeOther, "/exam/placement")
 	}
 
-	return c.Render(http.StatusOK, "exam_plan.html", map[string]any{
-		"Title":       plan.Title + " — EngCoach",
-		"UserInitial": initial,
-		"CurrentPath": "/exam",
-		"Plan":        plan,
-	})
+	data := buildExamPageData(c, plan.Title + " — EngCoach")
+	data["Plan"] = plan
+	return c.Render(http.StatusOK, "exam_plan.html", data)
 }
 
 type togglePlanTaskRequest struct {

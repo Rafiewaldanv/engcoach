@@ -24,11 +24,11 @@
         <!-- =================================================================== -->
         <div class="lg:col-span-5 space-y-5">
             <!-- USER INFO CARD -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div class="flex items-center gap-3.5 min-w-0">
                         <!-- Avatar Photo or Initial Fallback -->
-                        <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full shrink-0 overflow-hidden bg-gradient-to-br from-[#F59E0B] to-[#F97316] text-slate-950 font-extrabold text-xl flex items-center justify-center shadow-xs border-2 border-amber-200">
+                        <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full shrink-0 overflow-hidden bg-[#EEF0FF] text-[#3B38D0] font-semibold text-xl flex items-center justify-center">
                             <template x-if="avatarUrl">
                                 <img :src="avatarUrl" alt="Profile Photo" class="w-full h-full object-cover">
                             </template>
@@ -38,18 +38,18 @@
                         </div>
 
                         <div class="min-w-0 space-y-1">
-                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 truncate" x-text="name || email"></h3>
+                            <h3 class="text-base sm:text-lg font-semibold text-slate-900 truncate" x-text="name || email"></h3>
                             <p class="text-xs text-slate-500 truncate">{{.User.Email}}</p>
 
                             <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                <span class="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#785819] text-[10px] font-extrabold uppercase tracking-wide">
+                                <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-[#3B38D0] text-xs font-semibold">
                                     {{.User.Level}}
                                 </span>
                                 <span x-show="educationLevel"
-                                      class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-extrabold"
+                                      class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#3B38D0] text-xs font-semibold"
                                       x-text="educationLevel"></span>
                                 <span x-show="age > 0"
-                                      class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold"
+                                      class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold"
                                       x-text="age + ' thn'"></span>
                             </div>
                         </div>
@@ -57,62 +57,62 @@
 
                     <button type="button"
                             @click="openEditModal()"
-                            class="px-3.5 py-1.5 rounded-full bg-[#0B132B] hover:bg-slate-800 text-white text-xs font-extrabold shrink-0 transition">
-                        ✏️ Edit Profile
+                            class="px-3.5 py-1.5 rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white text-xs font-semibold shrink-0 transition">
+                        Ubah profil
                     </button>
                 </div>
 
                 <!-- School / University Info Bar -->
                 <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span class="text-slate-400 font-bold">🏫 Institusi / Sekolah</span>
-                    <span class="font-extrabold text-slate-800 text-right truncate max-w-[60%]"
+                    <span class="text-slate-400 font-semibold">Sekolah atau kampus</span>
+                    <span class="font-semibold text-slate-800 text-right truncate max-w-[60%]"
                           x-text="schoolName ? (educationLevel + ' · ' + schoolName) : (educationLevel + ' (Belum diisi)')"></span>
                 </div>
             </div>
 
             <!-- STATS ROW -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm grid grid-cols-3 divide-x divide-slate-200/80 text-center">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 grid grid-cols-3 divide-x divide-slate-200/80 text-center">
                 <div class="px-2">
-                    <p class="text-lg sm:text-xl font-extrabold text-slate-900">🔥 {{.Stats.StreakDays}}d</p>
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">Streak</p>
+                    <p class="text-lg sm:text-xl font-semibold text-slate-900">{{.Stats.StreakDays}} hari</p>
+                    <p class="text-xs font-semibold text-slate-400 mt-0.5">Streak</p>
                 </div>
                 <div class="px-2">
-                    <p class="text-lg sm:text-xl font-extrabold text-slate-900">⏱ {{.Stats.TotalPractice}}</p>
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">Total Practice</p>
+                    <p class="text-lg sm:text-xl font-semibold text-slate-900">{{.Stats.TotalPractice}}</p>
+                    <p class="text-xs font-semibold text-slate-400 mt-0.5">Waktu latihan</p>
                 </div>
                 <div class="px-2">
-                    <p class="text-lg sm:text-xl font-extrabold text-slate-900">📚 {{.Stats.WordsLearned}}</p>
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">Words Learned</p>
+                    <p class="text-lg sm:text-xl font-semibold text-slate-900">{{.Stats.WordsLearned}}</p>
+                    <p class="text-xs font-semibold text-slate-400 mt-0.5">Kata tersimpan</p>
                 </div>
             </div>
 
             <!-- EXAM GOAL CARD (Gradient Amber) -->
-            <div class="rounded-3xl bg-gradient-to-br from-[#F59E0B] via-[#F97316] to-[#F43F5E] p-5 sm:p-6 text-slate-950 shadow-sm space-y-4">
+            <div class="rounded-2xl panel-ink bg-[#3B38D0] p-5 sm:p-6 text-slate-950 space-y-4">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="px-3 py-0.5 rounded-full bg-white/90 text-slate-900 text-[11px] font-extrabold">
-                        🎯 Exam Goal
+                    <span class="px-3 py-0.5 rounded-full bg-white/90 text-slate-900 text-xs font-semibold">
+                        Target ujian
                     </span>
-                    <span class="text-xs font-extrabold text-slate-950/85">{{.ExamGoal.TargetDate}}</span>
+                    <span class="text-xs font-semibold text-slate-950/85">{{.ExamGoal.TargetDate}}</span>
                 </div>
 
                 <div>
-                    <p class="text-xs font-bold text-slate-950/80">{{.ExamGoal.ExamName}}</p>
+                    <p class="text-xs font-semibold text-slate-950/80">{{.ExamGoal.ExamName}}</p>
                     <div class="flex items-baseline justify-between mt-1">
                         <div>
-                            <span class="text-[11px] font-bold uppercase text-slate-950/75">Current</span>
-                            <p class="text-2xl font-extrabold text-slate-950">{{if gt .ExamGoal.CurrentBand 0.0}}{{printf "%.1f" .ExamGoal.CurrentBand}}{{else}}—{{end}}</p>
+                            <span class="text-xs font-semibold text-slate-950/75">Sekarang</span>
+                            <p class="text-2xl font-semibold text-slate-950">{{if gt .ExamGoal.CurrentBand 0.0}}{{printf "%.1f" .ExamGoal.CurrentBand}}{{else}}—{{end}}</p>
                         </div>
-                        <span class="text-lg font-extrabold text-slate-950/70">→</span>
+                        <span class="text-lg font-semibold text-slate-950/70">→</span>
                         <div class="text-right">
-                            <span class="text-[11px] font-bold uppercase text-slate-950/75">Target Band</span>
-                            <p class="text-3xl font-extrabold text-slate-950">{{printf "%.1f" .ExamGoal.TargetBand}}</p>
+                            <span class="text-xs font-semibold text-slate-950/75">Target</span>
+                            <p class="text-3xl font-semibold text-slate-950">{{printf "%.1f" .ExamGoal.TargetBand}}</p>
                         </div>
                     </div>
                 </div>
 
                 <div class="space-y-1.5">
-                    <div class="flex justify-between text-[11px] font-extrabold text-slate-950/85">
-                        <span>Readiness Progress</span>
+                    <div class="flex justify-between text-xs font-semibold text-slate-950/85">
+                        <span>Kemajuan ke target</span>
                         <span>{{.ExamGoal.ProgressPct}}%</span>
                     </div>
                     <div class="w-full h-2 rounded-full bg-white/40 overflow-hidden">
@@ -122,12 +122,12 @@
 
                 <div class="pt-1 flex items-center justify-between gap-2">
                     <a href="/exam/plan"
-                       class="px-4 py-2 rounded-full bg-[#0B132B] hover:bg-slate-800 text-white text-xs font-extrabold transition">
-                        View Study Plan →
+                       class="px-4 py-2 rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white text-xs font-semibold transition">
+                        Rencana belajar
                     </a>
                     <a href="/exam/placement"
-                       class="px-3.5 py-2 rounded-full bg-white/85 hover:bg-white text-slate-900 text-xs font-extrabold transition">
-                        Retake Test
+                       class="px-3.5 py-2 rounded-lg bg-white/85 hover:bg-white text-slate-900 text-xs font-semibold transition">
+                        Ulangi tes
                     </a>
                 </div>
             </div>
@@ -138,34 +138,34 @@
         <!-- =================================================================== -->
         <div class="lg:col-span-7 space-y-5">
             <!-- PREFERENCES CARD -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-5">
-                <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-400">Preferences</h3>
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-5">
+                <h3 class="text-sm font-semibold text-slate-400">Pengaturan</h3>
 
                 <!-- 1. Reply Language -->
                 <div class="space-y-2.5 pb-4 border-b border-slate-100">
                     <div>
-                        <p class="text-sm font-extrabold text-slate-900">AI Coach Reply Language</p>
-                        <p class="text-xs text-slate-500">Language used for grammar explanations &amp; feedback</p>
+                        <p class="text-sm font-semibold text-slate-900">Bahasa penjelasan AI</p>
+                        <p class="text-xs text-slate-500">Dipakai saat AI menjelaskan koreksi</p>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-1.5 p-1 rounded-full bg-[#ECEEF2] border border-slate-200/80">
+                    <div class="grid grid-cols-3 gap-1.5 p-1 rounded-lg bg-[#ECEEF2] border border-slate-200/80">
                         <button type="button"
                                 @click="setReplyLang('en')"
-                                :class="replyLang === 'en' ? 'bg-[#785819] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                                class="py-2 px-3 rounded-full text-xs font-extrabold transition">
+                                :class="replyLang === 'en' ? 'bg-[#3B38D0] text-white ' : 'text-slate-600 hover:text-slate-900'"
+                                class="py-2 px-3 rounded-md text-xs font-semibold transition">
                             English
                         </button>
                         <button type="button"
                                 @click="setReplyLang('id')"
-                                :class="replyLang === 'id' ? 'bg-[#785819] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                                class="py-2 px-3 rounded-full text-xs font-extrabold transition">
-                            Indonesian
+                                :class="replyLang === 'id' ? 'bg-[#3B38D0] text-white ' : 'text-slate-600 hover:text-slate-900'"
+                                class="py-2 px-3 rounded-md text-xs font-semibold transition">
+                            Indonesia
                         </button>
                         <button type="button"
                                 @click="setReplyLang('mix')"
-                                :class="replyLang === 'mix' ? 'bg-[#785819] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                                class="py-2 px-3 rounded-full text-xs font-extrabold transition">
-                            Bilingual
+                                :class="replyLang === 'mix' ? 'bg-[#3B38D0] text-white ' : 'text-slate-600 hover:text-slate-900'"
+                                class="py-2 px-3 rounded-md text-xs font-semibold transition">
+                            Campuran
                         </button>
                     </div>
                 </div>
@@ -173,71 +173,54 @@
                 <!-- 2. Auto-play Voice -->
                 <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-100">
                     <div>
-                        <p class="text-sm font-extrabold text-slate-900">🔊 Auto-play Voice</p>
-                        <p class="text-xs text-slate-500">Automatically read AI responses &amp; sample answers aloud</p>
+                        <p class="text-sm font-semibold text-slate-900">Suara otomatis</p>
+                        <p class="text-xs text-slate-500">Balasan AI di Chat langsung dibacakan</p>
                     </div>
                     <button type="button"
                             role="switch"
                             :aria-checked="voiceEnabled"
                             @click="toggleSetting('voiceEnabled')"
-                            :class="voiceEnabled ? 'bg-[#F59E0B]' : 'bg-slate-200'"
+                            :class="voiceEnabled ? 'bg-[#3B38D0]' : 'bg-slate-200'"
                             class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200">
                         <span :class="voiceEnabled ? 'translate-x-5' : 'translate-x-0'"
-                              class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition duration-200"></span>
-                    </button>
-                </div>
-
-                <!-- 3. Daily Reminder -->
-                <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                    <div>
-                        <p class="text-sm font-extrabold text-slate-900">🔔 Daily Reminder</p>
-                        <p class="text-xs text-slate-500">Keep your study streak alive with daily practice nudges</p>
-                    </div>
-                    <button type="button"
-                            role="switch"
-                            :aria-checked="dailyReminderEnabled"
-                            @click="toggleSetting('dailyReminderEnabled')"
-                            :class="dailyReminderEnabled ? 'bg-[#F59E0B]' : 'bg-slate-200'"
-                            class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200">
-                        <span :class="dailyReminderEnabled ? 'translate-x-5' : 'translate-x-0'"
-                              class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition duration-200"></span>
+                              class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white transition duration-200"></span>
                     </button>
                 </div>
 
                 <!-- 4. Dark Mode -->
                 <div class="flex items-center justify-between gap-4">
                     <div>
-                        <p class="text-sm font-extrabold text-slate-900">🌙 Dark Mode</p>
-                        <p class="text-xs text-slate-500">Switch interface theme for comfortable night study</p>
+                        <p class="text-sm font-semibold text-slate-900">Mode gelap</p>
+                        <p class="text-xs text-slate-500">Tampilan gelap untuk belajar malam</p>
                     </div>
                     <button type="button"
                             role="switch"
                             :aria-checked="darkModeEnabled"
                             @click="toggleSetting('darkModeEnabled')"
-                            :class="darkModeEnabled ? 'bg-[#F59E0B]' : 'bg-slate-200'"
+                            :class="darkModeEnabled ? 'bg-[#3B38D0]' : 'bg-slate-200'"
                             class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200">
                         <span :class="darkModeEnabled ? 'translate-x-5' : 'translate-x-0'"
-                              class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition duration-200"></span>
+                              class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white transition duration-200"></span>
                     </button>
                 </div>
             </div>
 
             <!-- SUPPORT & ABOUT -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-3">
-                <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-400">Support &amp; About</h3>
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-3">
+                <h3 class="text-sm font-semibold text-slate-400">Lainnya</h3>
 
                 <div class="divide-y divide-slate-100 text-sm">
-                    <a href="/exam/placement" class="py-3 flex items-center justify-between text-slate-800 hover:text-amber-700 font-bold transition">
-                        <span>🧭 Recalibrate Level (Placement Test)</span>
+                    <a href="/exam/placement" class="py-3 flex items-center justify-between text-slate-800 hover:text-[#3B38D0] font-semibold transition">
+                        <span>Tes penempatan level</span>
                         <span class="text-slate-400">→</span>
                     </a>
-                    <a href="/dictionary" class="py-3 flex items-center justify-between text-slate-800 hover:text-amber-700 font-bold transition">
-                        <span>📖 Saved Vocabulary Bank</span>
+                    <a href="/dictionary" class="py-3 flex items-center justify-between text-slate-800 hover:text-[#3B38D0] font-semibold transition">
+                        <span>Kosakata tersimpan</span>
                         <span class="text-slate-400">→</span>
                     </a>
                     <div class="py-3 flex items-center justify-between text-slate-600 font-semibold">
-                        <span>ℹ️ App Version</span>
-                        <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">EngCoach v1.0</span>
+                        <span>Versi app</span>
+                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">EngCoach v1.0</span>
                     </div>
                 </div>
             </div>
@@ -246,9 +229,9 @@
             <button type="button"
                     @click="logout()"
                     :disabled="loggingOut"
-                    class="w-full py-3.5 px-6 rounded-full bg-rose-500 hover:bg-rose-600 disabled:opacity-60 text-white text-sm font-extrabold shadow-sm transition flex items-center justify-center gap-2">
-                <span>🚪</span>
-                <span x-text="loggingOut ? 'Logging out...' : 'Log Out'"></span>
+                    class="w-full py-3.5 px-6 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 disabled:opacity-60 text-rose-700 text-sm font-semibold transition flex items-center justify-center gap-2">
+                <i class="ic ic-logout"></i>
+                <span x-text="loggingOut ? 'Sedang keluar' : 'Keluar'"></span>
             </button>
         </div>
     </div>
@@ -257,21 +240,21 @@
     <!-- MODAL EDIT PROFILE (Foto Profil, Nama, Umur, Jenjang & Nama Sekolah)    -->
     <!-- ======================================================================= -->
     <div x-show="editModalOpen" x-transition
-         class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+         class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
         <div @click.outside="editModalOpen = false"
-             class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+             class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-extrabold text-slate-900">Edit Profile</h3>
-                <button type="button" @click="editModalOpen = false" class="text-slate-400 hover:text-slate-800 font-bold">✕</button>
+                <h3 class="text-base font-semibold text-slate-900">Ubah profil</h3>
+                <button type="button" @click="editModalOpen = false" class="text-slate-400 hover:text-slate-800 font-semibold" aria-label="Tutup"><i class="ic ic-x"></i></button>
             </div>
 
             <!-- Error Alert -->
-            <div x-show="profileError" class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"
+            <div x-show="profileError" class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"
                  x-text="profileError"></div>
 
             <!-- Upload Foto Profil + Live Preview -->
             <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-[#FAFAFC] border border-slate-200/80">
-                <div class="w-16 h-16 rounded-full overflow-hidden bg-gradient-to-br from-[#F59E0B] to-[#F97316] text-slate-950 font-extrabold text-xl flex items-center justify-center shrink-0 border-2 border-amber-300">
+                <div class="w-16 h-16 rounded-full overflow-hidden bg-[#EEF0FF] text-[#3B38D0] font-semibold text-xl flex items-center justify-center shrink-0">
                     <template x-if="previewAvatarUrl || avatarUrl">
                         <img :src="previewAvatarUrl || avatarUrl" alt="Preview" class="w-full h-full object-cover">
                     </template>
@@ -281,38 +264,38 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <label class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 hover:border-amber-400 text-xs font-extrabold text-slate-800 cursor-pointer shadow-2xs transition">
-                        <span>📷 Ganti Foto Profil</span>
+                    <label class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-800 cursor-pointer transition">
+                        <span>Ganti foto</span>
                         <input type="file" accept="image/png,image/jpeg,image/webp" @change="onAvatarFileChange($event)" class="hidden">
                     </label>
-                    <p class="text-[11px] text-slate-400">JPG, PNG, atau WEBP (Maks. 5MB)</p>
+                    <p class="text-xs text-slate-400">JPG, PNG, atau WEBP (Maks. 5MB)</p>
                 </div>
             </div>
 
             <div class="space-y-3 text-xs">
                 <!-- Nama -->
                 <div>
-                    <label class="block font-bold text-slate-600 mb-1">Nama Lengkap</label>
+                    <label class="block font-semibold text-slate-600 mb-1">Nama Lengkap</label>
                     <input type="text" x-model="form.name" placeholder="Masukkan nama lengkap"
-                           class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-amber-400 outline-none font-bold text-slate-900">
+                           class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-indigo-500 outline-none font-semibold text-slate-900">
                 </div>
 
                 <!-- Umur -->
                 <div>
-                    <label class="block font-bold text-slate-600 mb-1">Umur (Tahun)</label>
+                    <label class="block font-semibold text-slate-600 mb-1">Umur (Tahun)</label>
                     <input type="number" min="5" max="100" x-model="form.age" placeholder="Contoh: 20"
-                           class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-amber-400 outline-none font-bold text-slate-900">
+                           class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-indigo-500 outline-none font-semibold text-slate-900">
                 </div>
 
                 <!-- Jenjang Pendidikan: SD / SMP / SMA / Kuliah -->
                 <div>
-                    <label class="block font-bold text-slate-600 mb-1.5">Jenjang Pendidikan</label>
+                    <label class="block font-semibold text-slate-600 mb-1.5">Jenjang Pendidikan</label>
                     <div class="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-[#ECEEF2] border border-slate-200/80">
                         <template x-for="lvl in ['SD', 'SMP', 'SMA', 'Kuliah']" :key="lvl">
                             <button type="button"
                                     @click="form.education_level = lvl"
-                                    :class="form.education_level === lvl ? 'bg-[#785819] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
-                                    class="py-2 rounded-xl text-xs font-extrabold transition"
+                                    :class="form.education_level === lvl ? 'bg-[#3B38D0] text-white ' : 'text-slate-600 hover:text-slate-900'"
+                                    class="py-2 rounded-lg text-xs font-semibold transition"
                                     x-text="lvl"></button>
                         </template>
                     </div>
@@ -320,24 +303,24 @@
 
                 <!-- Nama Sekolah / Universitas -->
                 <div>
-                    <label class="block font-bold text-slate-600 mb-1"
+                    <label class="block font-semibold text-slate-600 mb-1"
                            x-text="form.education_level === 'Kuliah' ? 'Nama Universitas / Kampus' : 'Nama Sekolah (' + form.education_level + ')'"></label>
                     <input type="text" x-model="form.school_name"
                            :placeholder="form.education_level === 'Kuliah' ? 'Contoh: Universitas Diponegoro' : 'Contoh: SMAN 1 Semarang'"
-                           class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-amber-400 outline-none font-bold text-slate-900">
+                           class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-indigo-500 outline-none font-semibold text-slate-900">
                 </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5 pt-2">
                 <button type="button"
                         @click="editModalOpen = false"
-                        class="py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition">
+                        class="py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
                     Batal
                 </button>
                 <button type="button"
                         @click="saveProfileDetails()"
                         :disabled="savingProfile"
-                        class="py-2.5 rounded-full bg-[#0B132B] hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-extrabold transition">
+                        class="py-2.5 rounded-full bg-[#3B38D0] hover:bg-indigo-800 disabled:opacity-60 text-white text-xs font-semibold transition">
                     <span x-text="savingProfile ? 'Menyimpan...' : 'Simpan Perubahan'"></span>
                 </button>
             </div>
@@ -525,7 +508,7 @@ function profileSettingsApp(initial) {
     function bindProfileActions() {
         document.querySelectorAll('a, button').forEach((el) => {
             const txt = (el.textContent || '').trim();
-            if (/^Retake Test$/i.test(txt)) {
+            if (/^Ulangi tes$/i.test(txt)) {
                 el.onclick = async (e) => {
                     e.preventDefault();
                     try { await fetch('/api/exam/placement/start', { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
@@ -544,7 +527,7 @@ function profileSettingsApp(initial) {
                     try {
                         const res = await fetch('/api/profile/recalibrate', { method: 'POST', credentials: 'same-origin' });
                         if (res.ok) {
-                            el.textContent = 'Recalibrated ✓';
+                            el.textContent = 'Level diperbarui';
                             setTimeout(() => { el.textContent = orig; }, 2000);
                         } else {
                             el.textContent = orig;

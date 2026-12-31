@@ -89,34 +89,34 @@
      }">
 
     <div class="flex items-center justify-between gap-3">
-        <a href="/exam" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700 hover:text-indigo-600">
-            ← Exam Prep
+        <a href="/exam" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:text-indigo-600">
+            <i class="ic ic-back"></i> Ujian
         </a>
         <div class="flex items-center gap-2">
-            <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-bold">Mock Simulation</span>
-            <span class="px-3 py-1 rounded-full bg-slate-900 text-amber-400 text-xs font-extrabold tabular-nums" x-text="'⏱ ' + formatClock()"></span>
+            <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">Simulasi singkat</span>
+            <span class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-semibold tabular-nums" x-text="formatClock()"></span>
         </div>
     </div>
 
-    <div x-show="loading" class="rounded-3xl bg-white border border-slate-200/80 p-8 text-center text-sm font-semibold text-slate-500">
+    <div x-show="loading" class="rounded-2xl bg-white border border-slate-200/80 p-8 text-center text-sm font-semibold text-slate-500">
         Assembling mock test from question bank...
     </div>
 
-    <div x-show="!loading" class="rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-7 shadow-sm space-y-6">
+    <div x-show="!loading" class="rounded-2xl bg-white border border-slate-200/80 p-5 sm:p-7 space-y-6">
         <div>
-            <h1 class="text-xl font-extrabold text-slate-900" x-text="((parts[0] || {}).exam_id || '').includes('toefl') ? 'TOEFL iBT Mini Mock Test' : 'IELTS Mini Mock Test'"></h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">One reading passage and one recording. Answers are checked when you finish or time runs out.</p>
+            <h1 class="text-xl font-semibold text-slate-900" x-text="((parts[0] || {}).exam_id || '').includes('toefl') ? 'Simulasi TOEFL iBT' : 'Simulasi IELTS'"></h1>
+            <p class="text-sm text-slate-500 mt-1">Satu bacaan dan satu rekaman. Jawaban diperiksa saat kamu selesai atau waktu habis.</p>
         </div>
 
         <div class="space-y-6">
             <template x-for="(item, qIdx) in items" :key="qIdx">
                 <div class="space-y-2.5 pb-5 border-b border-slate-100 last:border-none">
-                    <span x-show="item.first" class="inline-block px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold uppercase"
+                    <span x-show="item.first" class="inline-block px-2.5 py-0.5 rounded-md bg-indigo-50 text-[#3B38D0] text-xs font-semibold"
                           x-text="item.section"></span>
-                    <button type="button" x-show="item.first && item.skill === 'listening'" @click="play(item.context)" class="px-5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs sm:text-sm font-extrabold transition cursor-pointer">▶ Play Recording</button>
-                    <p x-show="item.first && (item.skill === 'reading' || result)" class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line"
+                    <button type="button" x-show="item.first && item.skill === 'listening'" @click="play(item.context)" class="px-5 py-2.5 rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white text-sm font-semibold transition cursor-pointer">Putar rekaman</button>
+                    <p x-show="item.first && (item.skill === 'reading' || result)" class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 text-sm text-slate-600 leading-relaxed whitespace-pre-line"
                        x-text="item.context"></p>
-                    <p class="text-xs sm:text-sm font-extrabold text-slate-900" x-text="item.question"></p>
+                    <p class="text-sm font-semibold text-slate-900" x-text="item.question"></p>
                     <div class="space-y-1.5">
                         <template x-for="(opt, oIdx) in item.options" :key="oIdx">
                             <button type="button"
@@ -128,34 +128,34 @@
                                                 ? 'border-rose-500 bg-rose-50 text-rose-900'
                                                 : 'border-slate-200 bg-slate-50/50 text-slate-400'))
                                         : (answers[qIdx] === oIdx ? 'border-indigo-500 bg-indigo-50 text-indigo-900' : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-indigo-400')"
-                                    class="w-full text-left px-4 py-2.5 rounded-xl border text-xs font-semibold transition flex items-center justify-between gap-2 cursor-pointer">
+                                    class="w-full text-left px-4 py-2.5 rounded-lg border text-xs font-semibold transition flex items-center justify-between gap-2 cursor-pointer">
                                 <span x-text="opt"></span>
                                 <span x-show="isAnswered(qIdx) && oIdx === item.correct_index"
-                                      class="text-[11px] font-extrabold text-emerald-600 shrink-0">✓ Correct</span>
+                                      class="text-xs font-semibold text-emerald-600 shrink-0">Benar</span>
                                 <span x-show="isAnswered(qIdx) && answers[qIdx] === oIdx && oIdx !== item.correct_index"
-                                      class="text-[11px] font-extrabold text-rose-600 shrink-0">✕ Incorrect</span>
+                                      class="text-xs font-semibold text-rose-600 shrink-0">Salah</span>
                             </button>
                         </template>
                     </div>
                     <div x-show="isAnswered(qIdx)"
-                         class="rounded-xl bg-indigo-50/70 border border-indigo-200/70 p-3 text-[11px] sm:text-xs text-slate-700">
-                        <span class="font-extrabold text-indigo-700">Explanation: </span>
+                         class="rounded-lg bg-indigo-50/70 border border-indigo-200/70 p-3 text-xs text-slate-700">
+                        <span class="font-semibold text-[#3B38D0]">Explanation: </span>
                         <span x-text="item.explanation"></span>
                     </div>
                 </div>
             </template>
         </div>
 
-        <button type="button" x-show="!result && items.length" @click="finish()" class="w-full py-3 rounded-xl bg-[#0B132B] hover:bg-slate-800 text-white text-sm font-extrabold cursor-pointer"
-                x-text="'Finish test (' + Object.keys(answers).length + ' / ' + items.length + ' answered)'"></button>
+        <button type="button" x-show="!result && items.length" @click="finish()" class="w-full py-3 rounded-lg bg-[#3B38D0] hover:bg-indigo-800 text-white text-sm font-semibold cursor-pointer"
+                x-text="'Selesai (' + Object.keys(answers).length + ' dari ' + items.length + ' terjawab)'"></button>
 
         <div x-show="allDone()" class="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-                <p class="text-xs font-bold text-emerald-800" x-text="'Mock Result: ' + score() + ' / ' + items.length + ' Correct'"></p>
-                <p class="text-lg font-extrabold text-emerald-950" x-text="'Estimated: ' + ((result || {}).label || '...')"></p>
-                <p class="text-[11px] text-emerald-800" role="status" x-text="saved"></p>
+                <p class="text-xs font-semibold text-emerald-800" x-text="'Mock Result: ' + score() + ' / ' + items.length + ' Correct'"></p>
+                <p class="text-lg font-semibold text-emerald-950" x-text="'Estimated: ' + ((result || {}).label || '...')"></p>
+                <p class="text-xs text-emerald-800" role="status" x-text="saved"></p>
             </div>
-            <a href="/exam" class="px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">Back to Exam Prep</a>
+            <a href="/exam" class="px-5 py-2.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold">Kembali ke Ujian</a>
         </div>
     </div>
 </div>
