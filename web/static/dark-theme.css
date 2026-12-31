@@ -450,3 +450,7 @@ html.dark #mobile-session-summary-bar {
     background-color: #131B2E !important;
     border-color: #212C42 !important;
 }
+/* Tautan ungu di halaman masuk terlalu gelap di atas kartu gelap */
+html.dark [x-data^="authPage"] a.text-\[\#3B38D0\] {
+    color: #a5b4fc !important;
+}
