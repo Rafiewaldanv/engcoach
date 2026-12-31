@@ -23,7 +23,7 @@ func (h *SpeakingHandler) ShowSpeakingHub(c echo.Context) error {
 		return c.String(http.StatusInternalServerError, "Gagal memuat speaking prompt: "+err.Error())
 	}
 
-	data := buildExamPageData(c, "Speaking Practice — EngCoach")
+	data := buildExamPageData(c, "Speaking — EngCoach")
 	data["Question"] = q
 	data["ShowHub"] = true
 	return c.Render(http.StatusOK, "exam_speaking.html", data)

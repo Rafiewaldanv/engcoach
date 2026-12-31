@@ -24,7 +24,7 @@ func (h *WritingHandler) ListWritingPage(c echo.Context) error {
 		return c.String(http.StatusInternalServerError, "Gagal memuat daftar soal writing.")
 	}
 
-	data := buildExamPageData(c, "Writing Lab — EngCoach")
+	data := buildExamPageData(c, "Writing — EngCoach")
 	data["Questions"] = questions
 	return c.Render(http.StatusOK, "exam_writing_list.html", data)
 }

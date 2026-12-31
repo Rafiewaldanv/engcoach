@@ -156,6 +156,10 @@ func (s *PlacementService) StartPlacement(ctx context.Context, userID int64, exa
 				more, err := s.generateQuestions(ctx, examID, sec.name, sec.difficulty, perSection-len(parts[i]))
 				parts[i] = append(parts[i], more...)
 				errs[i] = err
+				var limited *llm.RateLimitError
+				if errors.As(err, &limited) {
+					break
+				}
 			}
 			if len(parts[i]) == perSection {
 				errs[i] = nil
@@ -358,9 +362,10 @@ func (s *PlacementService) FinishPlacement(ctx context.Context, userID int64, se
 			ratio = totalEarned / totalMax
 		}
 		if strings.Contains(strings.ToLower(examID), "toefl") {
-			est.EstimatedBand = math.Round(40 + ratio*80)
+			est.EstimatedBand = math.Round(ratio * 120)
 		} else {
-			rawBand := 4.0 + ratio*5.0
+			// Perkiraan kasar: separuh benar sekitar band 5.5, semua benar sekitar 8.5.
+			rawBand := 2.5 + ratio*6.0
 			est.EstimatedBand = math.Round(rawBand*2) / 2
 		}
 	}
@@ -381,7 +386,7 @@ func (s *PlacementService) FinishPlacement(ctx context.Context, userID int64, se
 		est.RecommendedWeeks = 6
 	}
 	if est.Summary == "" {
-		est.Summary = fmt.Sprintf("Kamu menjawab benar %d dari %d soal dengan estimasi level %s.", correctCount, len(questionsCopy), est.CEFRLevel)
+		est.Summary = fmt.Sprintf("Kamu menjawab benar %d dari %d soal. Ini perkiraan kasar dari jumlah jawaban benar, karena AI penilai sedang tidak tersedia.", correctCount, len(questionsCopy))
 	}
 
 	res := &PlacementResult{
@@ -513,8 +518,10 @@ func inferCEFR(examID string, band float64) string {
 			return "C1"
 		case band >= 72:
 			return "B2"
-		default:
+		case band >= 42:
 			return "B1"
+		default:
+			return "A2"
 		}
 	}
 	switch {
@@ -524,7 +531,9 @@ func inferCEFR(examID string, band float64) string {
 		return "C1"
 	case band >= 5.5:
 		return "B2"
-	default:
+	case band >= 4.0:
 		return "B1"
+	default:
+		return "A2"
 	}
 }

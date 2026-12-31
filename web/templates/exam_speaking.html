@@ -436,7 +436,7 @@
                        x-text="activeCard().prompt"></p>
 
                     <div class="space-y-2 pt-1">
-                        <p class="text-xs font-semibold text-[#3B38D0]">You should say:</p>
+                        <p class="text-xs font-semibold text-[#3B38D0]">Yang perlu kamu sampaikan:</p>
                         <ul class="space-y-2">
                             <template x-for="(point, pIdx) in (activeCard().bullet_points || [])" :key="pIdx">
                                 <li class="flex items-start gap-2.5 text-sm text-slate-700 font-medium">
@@ -470,7 +470,7 @@
                                 ? 'bg-rose-600 hover:bg-rose-700 ring-8 ring-rose-500/20'
                                 : 'bg-[#3B38D0] hover:bg-indigo-800 ring-8 ring-indigo-500/10'"
                             class="w-16 h-16 rounded-full text-white flex items-center justify-center transition cursor-pointer"
-                            :title="isRecording ? 'Stop Recording' : 'Start Recording'">
+                            :title="isRecording ? 'Berhenti merekam' : 'Mulai merekam'">
                         <svg x-show="!isRecording" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>

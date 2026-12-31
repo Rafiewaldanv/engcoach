@@ -34,7 +34,7 @@ func (h *PlacementHandler) ShowPlacementPage(c echo.Context) error {
 		examID = "ielts_academic"
 	}
 
-	data := buildExamPageData(c, "Adaptive Placement Test — EngCoach")
+	data := buildExamPageData(c, "Tes penempatan — EngCoach")
 	data["DefaultExam"] = examID
 	return c.Render(http.StatusOK, "exam_placement.html", data)
 }
@@ -56,7 +56,7 @@ func (h *PlacementHandler) StartPlacement(c echo.Context) error {
 	sess, err := h.placementSvc.StartPlacement(c.Request().Context(), userID, req.ExamID)
 	if err != nil {
 		log.Printf("[placement] mulai: %v", err)
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal memulai placement test"})
+		return aiError(c, err, "Soal belum siap. Coba lagi.")
 	}
 
 	return c.JSON(http.StatusOK, map[string]any{
@@ -128,7 +128,7 @@ func (h *PlacementHandler) ShowPlacementResult(c echo.Context) error {
 		return c.Redirect(http.StatusSeeOther, "/exam/placement")
 	}
 
-	data := buildExamPageData(c, "Diagnostic Result — EngCoach")
+	data := buildExamPageData(c, "Hasil tes — EngCoach")
 	data["Result"] = res
 	return c.Render(http.StatusOK, "exam_placement_result.html", data)
 }
@@ -157,7 +157,7 @@ func (h *PlacementHandler) GenerateStudyPlanAPI(c echo.Context) error {
 		req.WeaknessMap,
 	)
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "gagal membuat study plan"})
+		return aiError(c, err, "Rencana belajar gagal dibuat. Coba lagi.")
 	}
 
 	return c.JSON(http.StatusOK, map[string]any{

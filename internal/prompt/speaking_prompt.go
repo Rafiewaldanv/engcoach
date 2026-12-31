@@ -31,11 +31,11 @@ Return ONLY valid strict JSON matching this exact schema (no markdown fences, no
     "pronunciation": 7.0
   },
   "strengths": [
-    "Natural topic development with clear personal examples"
+    "Ceritamu mengalir dan contohnya jelas"
   ],
   "improvements": [
-    "Reduce hesitation markers ('uh', 'um') when transitioning between ideas",
-    "Use more complex subordinate clauses for higher grammatical range"
+    "Kurangi jeda 'uh' dan 'um' saat pindah ide",
+    "Pakai past tense untuk kejadian yang sudah lewat, misalnya went, bukan go"
   ],
   "sample_better_answer": "A Band 8.5 natural spoken rewrite of the candidate's answer that preserves their core ideas while elevating vocabulary and fluency.",
   "vocab_suggestions": [
@@ -43,6 +43,8 @@ Return ONLY valid strict JSON matching this exact schema (no markdown fences, no
     "unwind (instead of relax/recharge)"
   ]
 }
+
+Write strengths and improvements in simple Indonesian (Bahasa Indonesia) and address the candidate as "kamu". Quoted essay or speech fragments and suggested English wording stay in English.
 
 Note on pronunciation criterion: Infer intelligibility, phrasing rhythm, and word-choice clarity from transcript coherence, sentence boundaries, and hesitation density.
 

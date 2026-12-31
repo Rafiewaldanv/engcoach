@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
+	"math"
 	"mime/multipart"
 	"net/http"
 	"strconv"
@@ -99,22 +101,34 @@ func (c *openaiClient) chatJSONOnce(ctx context.Context, msgs []ChatMessage, out
 	return nil
 }
 
-type rateLimitError struct {
-	wait time.Duration
-	msg  string
+// RateLimitError: jatah permintaan ke penyedia AI habis, per menit atau per hari.
+// Pesannya tampil ke pengguna, jadi rincian dari penyedia hanya masuk log.
+type RateLimitError struct {
+	Wait time.Duration
 }
 
-func (e *rateLimitError) Error() string { return "LLM API error (429): " + e.msg }
+func (e *RateLimitError) Error() string {
+	if e.Wait < time.Minute {
+		return "Jatah AI sedang penuh. Coba lagi sebentar."
+	}
+	return fmt.Sprintf("Jatah AI hari ini habis. Coba lagi sekitar %d menit lagi.", int(math.Ceil(e.Wait.Minutes())))
+}
+
+func newRateLimitError(resp *http.Response, body []byte) *RateLimitError {
+	log.Printf("[llm] 429: %s", body)
+	secs, _ := strconv.ParseFloat(resp.Header.Get("Retry-After"), 64)
+	return &RateLimitError{Wait: time.Duration(secs*float64(time.Second)) + time.Second}
+}
 
 // doChat menunggu sekali bila kena batas token per menit dan jedanya masih wajar.
 func (c *openaiClient) doChat(ctx context.Context, msgs []ChatMessage, jsonMode bool) (string, error) {
 	out, err := c.doChatOnce(ctx, msgs, jsonMode)
-	var limited *rateLimitError
-	if errors.As(err, &limited) && limited.wait > 0 && limited.wait <= 45*time.Second {
+	var limited *RateLimitError
+	if errors.As(err, &limited) && limited.Wait <= 45*time.Second {
 		select {
 		case <-ctx.Done():
 			return "", ctx.Err()
-		case <-time.After(limited.wait):
+		case <-time.After(limited.Wait):
 			return c.doChatOnce(ctx, msgs, jsonMode)
 		}
 	}
@@ -159,8 +173,7 @@ func (c *openaiClient) doChatOnce(ctx context.Context, msgs []ChatMessage, jsonM
 	}
 
 	if resp.StatusCode == http.StatusTooManyRequests {
-		secs, _ := strconv.ParseFloat(resp.Header.Get("Retry-After"), 64)
-		return "", &rateLimitError{wait: time.Duration(secs*float64(time.Second)) + time.Second, msg: string(bodyBytes)}
+		return "", newRateLimitError(resp, bodyBytes)
 	}
 	if resp.StatusCode >= 400 {
 		if bytes.Contains(bodyBytes, []byte("json_validate_failed")) {
@@ -220,6 +233,9 @@ func (c *openaiClient) Transcribe(ctx context.Context, filename string, audio io
 	if err != nil {
 		return "", fmt.Errorf("gagal membaca hasil transkripsi: %w", err)
 	}
+	if resp.StatusCode == http.StatusTooManyRequests {
+		return "", newRateLimitError(resp, raw)
+	}
 	if resp.StatusCode >= 400 {
 		return "", fmt.Errorf("transkripsi error (%d): %s", resp.StatusCode, string(raw))
 	}
@@ -277,6 +293,10 @@ func (c *openaiClient) ChatStream(ctx context.Context, msgs []ChatMessage) (<-ch
 
 		if resp.StatusCode >= 400 {
 			errBody, _ := io.ReadAll(resp.Body)
+			if resp.StatusCode == http.StatusTooManyRequests {
+				errCh <- newRateLimitError(resp, errBody)
+				return
+			}
 			errCh <- fmt.Errorf("LLM stream error (%d): %s", resp.StatusCode, string(errBody))
 			return
 		}

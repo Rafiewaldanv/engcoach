@@ -263,9 +263,9 @@ func RegisterExamQuestionBank(g *echo.Group, pool *pgxpool.Pool) {
 	g.POST("/api/exam/attempts", SubmitExamAttempt)
 	g.GET("/api/exam/listening/questions", GetListeningQuestions)
 
-	g.GET("/exam/reading", renderExamTemplate("exam_reading.html", "reading.html", "Reading Practice — EngCoach"))
-	g.GET("/exam/listening", renderExamTemplate("exam_listening.html", "listening.html", "Listening Practice — EngCoach"))
-	g.GET("/exam/mock", renderExamTemplate("exam_mock.html", "mock.html", "Mini Mock Test — EngCoach"))
+	g.GET("/exam/reading", renderExamTemplate("exam_reading.html", "reading.html", "Reading — EngCoach"))
+	g.GET("/exam/listening", renderExamTemplate("exam_listening.html", "listening.html", "Listening — EngCoach"))
+	g.GET("/exam/mock", renderExamTemplate("exam_mock.html", "mock.html", "Simulasi — EngCoach"))
 }
 
 func fallbackExamPackages(skill string) []ExamQuestionPackage {

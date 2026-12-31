@@ -29,12 +29,12 @@ Return ONLY valid strict JSON with this exact schema (no markdown fences, no com
     "grammar": 4.0
   },
   "strengths": [
-    "Clear central stance supported with relevant academic detail"
+    "Pendapatmu jelas dan didukung alasan yang sesuai"
   ],
   "improvements": [
     {
-      "issue": "Specific weakness in development, cohesion, or syntax",
-      "fix": "Actionable correction strategy",
+      "issue": "Kelemahan spesifik pada isi, susunan, atau grammar, dalam bahasa Indonesia",
+      "fix": "Cara memperbaikinya, dalam bahasa Indonesia",
       "snippet": "Exact problematic quote from the user's essay"
     }
   ],
@@ -44,6 +44,8 @@ Return ONLY valid strict JSON with this exact schema (no markdown fences, no com
   ],
   "word_count": 215
 }
+
+Write strengths, issue, and fix in simple Indonesian (Bahasa Indonesia) and address the candidate as "kamu". Quoted essay or speech fragments and suggested English wording stay in English.
 
 Note: Map TOEFL rubric dimensions cleanly into the JSON criteria keys:
 - task_achievement = Development & Relevance to Source/Discussion (0-5)
@@ -80,12 +82,12 @@ Return ONLY valid strict JSON with this exact schema (no markdown fences, no com
     "grammar": 6.5
   },
   "strengths": [
-    "Addresses all parts of the prompt with a clear position"
+    "Semua bagian soal terjawab dan pendapatmu jelas"
   ],
   "improvements": [
     {
-      "issue": "Specific weakness in Task Response, Coherence, Lexis, or Grammar",
-      "fix": "Concrete explanation on how to elevate to Band 8+",
+      "issue": "Kelemahan spesifik pada isi, susunan, kosakata, atau grammar, dalam bahasa Indonesia",
+      "fix": "Cara konkret menaikkan nilainya, dalam bahasa Indonesia",
       "snippet": "Exact phrase from the candidate's essay"
     }
   ],
@@ -95,6 +97,8 @@ Return ONLY valid strict JSON with this exact schema (no markdown fences, no com
   ],
   "word_count": 265
 }
+
+Write strengths, issue, and fix in simple Indonesian (Bahasa Indonesia) and address the candidate as "kamu". Quoted essay or speech fragments and suggested English wording stay in English.
 
 Task: %s
 Question Prompt:

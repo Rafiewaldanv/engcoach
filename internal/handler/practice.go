@@ -10,6 +10,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/username/engcoach/internal/service"
+	"github.com/username/engcoach/internal/service/llm"
 )
 
 const maxAudioBytes = 8 << 20
@@ -36,8 +37,9 @@ func practiceError(c echo.Context, err error) error {
 	}
 	log.Printf("[practice] %v", err)
 	msg := "Server sedang bermasalah. Jawabanmu masih ada di layar, coba lagi sebentar."
-	if strings.Contains(err.Error(), "(429)") {
-		msg = "Kuota AI sedang habis. Tunggu sekitar satu menit, lalu coba lagi."
+	var limited *llm.RateLimitError
+	if errors.As(err, &limited) {
+		msg = limited.Error()
 	}
 	if strings.Contains(err.Error(), "transkripsi error (400)") {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "Rekaman tidak terbaca. Rekam ulang."})

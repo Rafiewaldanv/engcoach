@@ -87,22 +87,22 @@ Create a personalized %d-week structured study plan to reach target band %.1f, p
 
 Return ONLY valid strict JSON with this exact schema (no markdown fences, no commentary):
 {
-  "title": "%d-Week Personalized %s Roadmap to %.1f",
+  "title": "Rencana %d minggu %s menuju %.1f",
   "focus_summary": "1 sampai 2 kalimat dalam bahasa Indonesia yang mudah: apa yang dilatih lebih dulu dan kenapa. Sapa dengan kamu",
   "weeks": [
     {
       "week": 1,
-      "theme": "Core Grammar & High-Yield Vocabulary Foundations",
+      "theme": "Dasar grammar dan kosakata penting",
       "days": [
         {
           "day": 1,
-          "title": "Diagnostic Review & Complex Clauses",
+          "title": "Bahas kesalahan tes dan kalimat majemuk",
           "skill": "grammar",
           "duration_min": 35,
           "action_url": "/exam/placement",
           "tasks": [
-            "Review 5 placement test mistakes and rewrite corrected forms",
-            "Complete 15-minute mixed conditional & relative clause drill"
+            "Tulis ulang 5 jawaban tes yang salah menjadi benar",
+            "Latih conditional dan relative clause selama 15 menit"
           ]
         }
       ]
@@ -114,6 +114,7 @@ Rules:
 - Generate all %d weeks, with 5 structured study days per week (Day 1 to Day 5).
 - Use valid EngCoach action_url values where relevant: "/exam/writing", "/exam/speaking/2", "/daily", "/dictionary", or "/exam".
 - Keep task descriptions concise, concrete, and actionable.
+- Write every theme, title, and task in simple Indonesian (Bahasa Indonesia). Keep grammar terms such as "past tense" in English.
 
 Candidate Weakness Profile:
 %s`, examLabel, weeks, targetBand, weeks, examLabel, targetBand, weeks, weaknessSummary)

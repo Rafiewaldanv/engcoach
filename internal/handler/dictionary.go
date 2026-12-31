@@ -29,9 +29,7 @@ func (h *DictionaryHandler) Lookup(c echo.Context) error {
 				"error": "kata tidak ditemukan",
 			})
 		}
-		return c.JSON(http.StatusInternalServerError, map[string]string{
-			"error": "gagal mencari kata",
-		})
+		return aiError(c, err, "gagal mencari kata")
 	}
 
 	if entry.Cached {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -587,6 +588,10 @@ func EvaluateSpeaking(c echo.Context) error {
 
 	var eval SpeakingEvaluateResponse
 	if err := client.ChatJSON(ctx, msgs, &eval); err != nil {
+		var limited *llm.RateLimitError
+		if errors.As(err, &limited) {
+			return c.JSON(http.StatusServiceUnavailable, map[string]interface{}{"status": "error", "message": limited.Error()})
+		}
 		return c.JSON(http.StatusBadGateway, map[string]interface{}{
 			"status":  "error",
 			"message": "Evaluasi AI sedang tidak tersedia, silakan coba beberapa saat lagi.",
