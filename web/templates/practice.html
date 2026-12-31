@@ -1,0 +1,482 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<style>
+    [x-cloak] { display: none !important; }
+    .pr-missed { color: #BE123C; text-decoration: underline wavy; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+    .pr-blank { display: inline-block; border-bottom: 2px solid #BE123C; color: transparent; user-select: none; }
+    html.dark .pr-missed { color: #FDA4AF; }
+    html.dark .pr-blank { border-color: #FDA4AF; }
+    .pr-btn { min-height: 44px; }
+    .pr-btn:disabled { opacity: .55; cursor: not-allowed; }
+    .pr-focus:focus-visible, .pr-btn:focus-visible { outline: 2px solid #3B38D0; outline-offset: 2px; }
+    html.dark .pr-focus:focus-visible, html.dark .pr-btn:focus-visible { outline-color: #A5B4FC; }
+</style>
+
+<div class="max-w-[720px] mx-auto pb-10" x-data="practicePage()">
+
+    <p x-show="phase === 'loading'" role="status" class="py-16 text-center text-sm text-slate-500">Memuat latihan</p>
+
+    <div x-show="error" x-cloak role="alert" class="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 flex items-start justify-between gap-4">
+        <span x-text="error"></span>
+        <button type="button" x-show="phase === 'loadError'" @click="load()" class="pr-focus font-bold underline shrink-0">Muat ulang</button>
+    </div>
+
+    <!-- MULAI -->
+    <section x-show="phase === 'start'" x-cloak class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-6">
+        <div class="space-y-2">
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Satu topik, tiga keterampilan</h2>
+            <p class="text-sm text-slate-600 leading-relaxed">Dengar cerita pendek, bicarakan, lalu tulis. Kesalahanmu disimpan dan ditanyakan lagi beberapa hari kemudian. Sekitar 15 menit.</p>
+        </div>
+
+        <fieldset class="space-y-2">
+            <legend class="text-sm font-semibold text-slate-800 mb-2">Level</legend>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <template x-for="l in levels" :key="l.id">
+                    <label class="rounded-2xl border px-4 py-3 cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500"
+                           :class="level === l.id ? 'border-[#3B38D0] bg-indigo-50' : 'border-slate-200'">
+                        <input type="radio" name="level" class="sr-only" :value="l.id" x-model="level">
+                        <span class="block text-sm font-semibold text-slate-900" x-text="l.name"></span>
+                        <span class="block text-xs text-slate-500 mt-1" x-text="l.note"></span>
+                    </label>
+                </template>
+            </div>
+        </fieldset>
+
+        <div class="space-y-2">
+            <label for="topic" class="block text-sm font-semibold text-slate-800">Topik (boleh kosong)</label>
+            <input id="topic" type="text" maxlength="80" x-model="topic" @keydown.enter="start()" placeholder="Contoh: magang pertama"
+                   class="pr-focus w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base">
+        </div>
+
+        <button type="button" @click="start()" :disabled="busy" class="pr-btn w-full sm:w-auto rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">
+            <span x-text="busy ? 'Menyiapkan cerita, sekitar 5 detik' : 'Mulai latihan'"></span>
+        </button>
+    </section>
+
+    <!-- LATIHAN -->
+    <div x-show="phase === 'work'" x-cloak class="space-y-5">
+        <div class="space-y-1">
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900" x-text="session?.lesson.title"></h2>
+            <p class="text-sm text-slate-500" x-text="session?.lesson.title_id"></p>
+        </div>
+
+        <div role="navigation" aria-label="Langkah latihan">
+            <ol class="grid gap-2" :class="steps.length === 4 ? 'grid-cols-4' : 'grid-cols-3'">
+                <template x-for="s in steps" :key="s.id">
+                    <li>
+                        <button type="button" @click="go(s.id)" :aria-current="step === s.id ? 'step' : null"
+                                class="pr-focus w-full text-left pt-2 pb-2 border-t-4 text-sm"
+                                :class="step === s.id ? 'border-[#3B38D0] text-slate-900 font-bold' : (isDone(s.id) ? 'border-emerald-500 text-slate-600' : 'border-slate-200 text-slate-500')">
+                            <span x-text="s.name"></span><span x-show="isDone(s.id)" class="text-xs"> selesai</span>
+                        </button>
+                    </li>
+                </template>
+            </ol>
+        </div>
+
+        <!-- ULANG -->
+        <section x-show="step === 'review'" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-5">
+            <template x-if="card()">
+                <div class="space-y-5">
+                    <p class="text-sm text-slate-500" x-text="'Kartu ' + (cardIdx + 1) + ' dari ' + cards.length"></p>
+                    <div class="space-y-2">
+                        <p class="text-sm text-slate-600" x-text="card().kind === 'fix' ? 'Kamu pernah menulis atau mengucapkan ini. Perbaiki bagian “' + card().hint + '”.' : 'Apa bahasa Inggrisnya?'"></p>
+                        <p class="text-lg font-semibold text-slate-900" x-text="card().front"></p>
+                    </div>
+                    <form @submit.prevent="cardResult ? nextCard() : checkCard()" class="space-y-4">
+                        <label class="block">
+                            <span class="sr-only">Jawaban</span>
+                            <input x-ref="cardInput" type="text" x-model="cardAnswer" :readonly="!!cardResult" autocomplete="off" autocapitalize="off" spellcheck="false"
+                                   class="pr-focus w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base">
+                        </label>
+                        <div aria-live="polite">
+                            <template x-if="cardResult">
+                                <div class="space-y-1 text-sm">
+                                    <p class="font-semibold" :class="cardResult.correct ? 'text-emerald-700' : 'text-rose-700'" x-text="cardResult.correct ? 'Benar' : 'Belum tepat'"></p>
+                                    <p class="text-slate-900" x-show="!cardResult.correct">Jawaban: <strong x-text="cardResult.back"></strong></p>
+                                    <p class="text-slate-600" x-text="cardResult.note"></p>
+                                    <p class="text-slate-500" x-text="cardResult.next_days === 1 ? 'Ditanyakan lagi besok' : 'Ditanyakan lagi ' + cardResult.next_days + ' hari lagi'"></p>
+                                </div>
+                            </template>
+                        </div>
+                        <button type="submit" :disabled="busy" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors"
+                                x-text="cardResult ? (cardIdx + 1 < cards.length ? 'Kartu berikutnya' : 'Lanjut mendengar') : 'Periksa jawaban'"></button>
+                    </form>
+                </div>
+            </template>
+            <div x-show="!card()" class="space-y-4">
+                <p class="text-sm text-slate-600">Semua kartu hari ini sudah diulang.</p>
+                <button type="button" @click="go('listen')" class="pr-btn rounded-xl bg-[#3B38D0] text-white font-semibold px-6">Lanjut mendengar</button>
+            </div>
+        </section>
+
+        <!-- DENGAR -->
+        <section x-show="step === 'listen'" class="space-y-5">
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-5">
+                <div class="space-y-1">
+                    <h3 class="text-base font-bold text-slate-900">Tangkap inti cerita</h3>
+                    <p class="text-sm text-slate-600">Dengarkan tanpa teks. Boleh diputar berkali-kali.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" @click="play(session.lesson.story)" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-5 transition-colors">Putar cerita</button>
+                    <button type="button" @click="play(session.lesson.story, 0.7)" class="pr-btn rounded-xl border border-slate-300 text-slate-800 font-semibold px-5">Putar pelan</button>
+                    <button type="button" @click="stopSpeaking()" class="pr-btn rounded-xl text-slate-600 font-semibold px-4">Berhenti</button>
+                </div>
+                <fieldset class="space-y-2">
+                    <legend class="text-sm font-semibold text-slate-900 mb-2" x-text="session?.lesson.gist.question"></legend>
+                    <template x-for="(o, i) in session?.lesson.gist.options || []" :key="i">
+                        <button type="button" @click="answerGist(i)" :disabled="busy || !!gist()"
+                                class="pr-focus block w-full text-left rounded-xl border px-4 py-3 text-sm text-slate-800"
+                                :class="gist() && i === session.lesson.gist.answer_index ? 'border-emerald-500 bg-emerald-50' : (gist() && i === gist().index ? 'border-rose-400 bg-rose-50' : 'border-slate-200')">
+                            <span x-text="o"></span>
+                            <strong x-show="gist() && i === session.lesson.gist.answer_index"> (jawaban benar)</strong>
+                        </button>
+                    </template>
+                    <p aria-live="polite" class="text-sm text-slate-600" x-text="gist() ? session.lesson.gist.explanation_id : ''"></p>
+                </fieldset>
+            </div>
+
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-6">
+                <div class="space-y-1">
+                    <h3 class="text-base font-bold text-slate-900">Tulis yang kamu dengar</h3>
+                    <p class="text-sm text-slate-600">Kata yang terlewat menjadi garis kosong. Dengar lagi dan coba isi sebelum membuka jawabannya.</p>
+                </div>
+                <template x-for="(si, n) in dictation" :key="si">
+                    <form @submit.prevent="checkDictation(si)" class="space-y-3">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-semibold text-slate-800 mr-auto" x-text="'Kalimat ' + (n + 1)"></span>
+                            <button type="button" @click="play(sentence(si))" class="pr-btn rounded-xl border border-slate-300 text-slate-800 text-sm font-semibold px-4">Putar</button>
+                            <button type="button" @click="play(sentence(si), 0.65)" class="pr-btn rounded-xl border border-slate-300 text-slate-800 text-sm font-semibold px-4">Pelan</button>
+                        </div>
+                        <input type="text" x-model="dictText[si]" :aria-label="'Tulis kalimat ' + (n + 1)" autocomplete="off" autocapitalize="off" spellcheck="false"
+                               class="pr-focus w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base">
+                        <div aria-live="polite" x-show="last('dictation', si)">
+                            <p class="text-base leading-8 text-slate-900">
+                                <template x-for="(w, wi) in last('dictation', si)?.detail.words || []" :key="wi">
+                                    <span><span :class="w.ok ? '' : (revealed(si) ? 'pr-missed' : 'pr-blank')" x-text="w.ok || revealed(si) ? w.word : '____'"
+                                                :aria-label="w.ok || revealed(si) ? null : 'kata terlewat'"></span>&nbsp;</span>
+                                </template>
+                            </p>
+                            <p class="text-sm text-slate-500 tabular-nums" x-text="last('dictation', si)?.score + '% kata tertangkap'"></p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="submit" x-show="!revealed(si)" :disabled="busy || !(dictText[si] || '').trim()" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white text-sm font-semibold px-5 transition-colors"
+                                    x-text="last('dictation', si) ? 'Periksa lagi' : 'Periksa'"></button>
+                            <button type="button" x-show="last('dictation', si) && !revealed(si)" @click="opened[si] = true" class="pr-btn rounded-xl text-slate-600 text-sm font-semibold px-4">Buka jawaban</button>
+                        </div>
+                    </form>
+                </template>
+                <button type="button" x-show="isDone('listen')" @click="go('speak')" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">Lanjut bicara</button>
+            </div>
+        </section>
+
+        <!-- BICARA -->
+        <section x-show="step === 'speak'" class="space-y-5">
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-6">
+                <div class="space-y-1">
+                    <h3 class="text-base font-bold text-slate-900">Tirukan kalimatnya</h3>
+                    <p class="text-sm text-slate-600">Dengar, lalu ucapkan. Kata bergaris bawah tidak dikenali dari suaramu, jadi coba ucapkan lebih jelas.</p>
+                </div>
+                <template x-for="si in shadow" :key="si">
+                    <div class="space-y-3">
+                        <p class="text-lg leading-8 text-slate-900">
+                            <template x-if="!last('shadow', si)"><span x-text="sentence(si)"></span></template>
+                            <template x-for="(w, wi) in last('shadow', si)?.detail.words || []" :key="wi">
+                                <span><span :class="w.ok ? '' : 'pr-missed'" x-text="w.word"></span>&nbsp;</span>
+                            </template>
+                        </p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" @click="play(sentence(si))" :disabled="!!recording" class="pr-btn rounded-xl border border-slate-300 text-slate-800 text-sm font-semibold px-4">Putar</button>
+                            <button type="button" @click="toggleRecord('shadow-' + si, 15)" :disabled="busy || (!!recording && recording !== 'shadow-' + si)"
+                                    class="pr-btn rounded-xl text-white text-sm font-semibold px-4 transition-colors" :class="recording === 'shadow-' + si ? 'bg-rose-700' : 'bg-[#3B38D0] hover:bg-indigo-800'"
+                                    x-text="recording === 'shadow-' + si ? 'Selesai (' + recSec + ' dtk)' : (working === 'shadow-' + si ? 'Memeriksa' : 'Rekam')"></button>
+                            <span aria-live="polite" class="text-sm text-slate-500 tabular-nums" x-text="last('shadow', si) ? last('shadow', si).score + '% dikenali' : ''"></span>
+                        </div>
+                        <audio x-show="audio['shadow-' + si]" :src="audio['shadow-' + si]" controls class="w-full h-10" aria-label="Rekaman suaramu"></audio>
+                    </div>
+                </template>
+            </div>
+
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-5">
+                <div class="space-y-2">
+                    <h3 class="text-base font-bold text-slate-900">Sekarang ceritamu</h3>
+                    <p class="text-lg font-semibold text-slate-900" x-text="session?.lesson.speak.prompt"></p>
+                    <p class="text-sm text-slate-500" x-text="session?.lesson.speak.prompt_id"></p>
+                </div>
+                <div class="space-y-2">
+                    <p class="text-sm font-semibold text-slate-800">Kalimat pembuka yang bisa dipakai</p>
+                    <ul class="text-sm text-slate-700 space-y-1 list-disc pl-5">
+                        <template x-for="(s, i) in session?.lesson.speak.starters || []" :key="i"><li x-text="s"></li></template>
+                    </ul>
+                </div>
+                <button type="button" @click="toggleRecord('speak', 60)" :disabled="busy || (!!recording && recording !== 'speak')"
+                        class="pr-btn w-full sm:w-auto rounded-xl text-white font-semibold px-6 transition-colors" :class="recording === 'speak' ? 'bg-rose-700' : 'bg-[#3B38D0] hover:bg-indigo-800'"
+                        x-text="recording === 'speak' ? 'Selesai bicara (' + recSec + ' dari 60 dtk)' : (working === 'speak' ? 'Mengubah suara menjadi teks' : (count('speak') ? 'Bicara sekali lagi' : 'Mulai bicara'))"></button>
+                <audio x-show="audio.speak" :src="audio.speak" controls class="w-full h-10" aria-label="Rekaman ceritamu"></audio>
+                <div class="space-y-2">
+                    <label for="speakText" class="block text-sm font-semibold text-slate-800">Teks ucapanmu</label>
+                    <p class="text-sm text-slate-500">Betulkan kalau ada kata yang salah didengar. Tidak ada mikrofon? Ketik di sini.</p>
+                    <textarea id="speakText" x-model="speakText" rows="4" maxlength="2500" spellcheck="false" class="pr-focus w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base leading-7"></textarea>
+                </div>
+                <button type="button" @click="feedback('speak', speakText)" :disabled="busy || !!recording || words(speakText) < 5" class="pr-btn rounded-xl border border-[#3B38D0] text-[#3B38D0] font-semibold px-6"
+                        x-text="working === 'fb-speak' ? 'Memeriksa ucapan' : 'Minta koreksi'"></button>
+                {{template "practiceFeedback" "speak"}}
+                <button type="button" x-show="isDone('speak')" @click="go('write')" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">Lanjut menulis</button>
+            </div>
+        </section>
+
+        <!-- TULIS -->
+        <section x-show="step === 'write'" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-5">
+            <div class="space-y-2">
+                <p class="text-lg font-semibold text-slate-900" x-text="session?.lesson.write.prompt"></p>
+                <p class="text-sm text-slate-500" x-text="session?.lesson.write.prompt_id"></p>
+            </div>
+            <div class="space-y-2">
+                <p class="text-sm font-semibold text-slate-800">Coba pakai kata dari cerita</p>
+                <ul class="text-sm text-slate-700 space-y-1">
+                    <template x-for="(v, i) in session?.lesson.vocab || []" :key="i">
+                        <li><strong class="font-semibold text-slate-900" x-text="v.word"></strong>: <span x-text="v.meaning_id"></span></li>
+                    </template>
+                </ul>
+            </div>
+            <div class="space-y-2">
+                <label for="writeText" class="block text-sm font-semibold text-slate-800">Tulisanmu, 4 sampai 6 kalimat</label>
+                <textarea id="writeText" x-model="writeText" @input="saveDraft()" rows="7" maxlength="2500" spellcheck="false" class="pr-focus w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-4 py-3 text-base leading-7"></textarea>
+                <p class="text-sm text-slate-500 tabular-nums" x-text="words(writeText) + ' kata'"></p>
+            </div>
+            <button type="button" @click="feedback('write', writeText)" :disabled="busy || words(writeText) < 5" class="pr-btn rounded-xl border border-[#3B38D0] text-[#3B38D0] font-semibold px-6"
+                    x-text="working === 'fb-write' ? 'Memeriksa tulisan' : (count('write') ? 'Periksa revisi' : 'Minta koreksi')"></button>
+            {{template "practiceFeedback" "write"}}
+            <button type="button" x-show="isDone('write')" @click="complete()" :disabled="busy" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">Selesaikan latihan</button>
+        </section>
+    </div>
+
+    <!-- SELESAI -->
+    <section x-show="phase === 'done'" x-cloak class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-6">
+        <div class="space-y-1">
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Latihan hari ini selesai</h2>
+            <p class="text-sm text-slate-600">Kesalahan dan kosakata dari sesi ini akan ditanyakan lagi mulai besok.</p>
+        </div>
+        <dl class="divide-y divide-slate-200 text-sm">
+            <template x-for="r in summary()" :key="r[0]">
+                <div class="flex justify-between gap-4 py-3"><dt class="text-slate-600" x-text="r[0]"></dt><dd class="font-semibold text-slate-900 tabular-nums text-right" x-text="r[1]"></dd></div>
+            </template>
+        </dl>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" @click="phase = 'start'" class="pr-btn rounded-xl bg-[#3B38D0] hover:bg-indigo-800 text-white font-semibold px-6 transition-colors">Latihan topik lain</button>
+            <button type="button" @click="phase = 'work'; go('listen')" class="pr-btn rounded-xl border border-slate-300 text-slate-800 font-semibold px-6">Lihat lagi sesi ini</button>
+        </div>
+    </section>
+</div>
+
+<script>
+function practicePage() {
+    return {
+        phase: 'loading', step: 'listen', error: '', busy: false, working: '',
+        session: null, cards: [], cardIdx: 0, cardAnswer: '', cardResult: null,
+        level: 'beginner', topic: '', opened: {}, dictText: {}, speakText: '', speakSec: 0, writeText: '',
+        recording: '', recSec: 0, recorder: null, audio: {},
+        dictation: [1, 3, 5], shadow: [0, 2, 4],
+        levels: [
+            { id: 'beginner', name: 'Dasar', note: 'A2, kalimat pendek' },
+            { id: 'intermediate', name: 'Menengah', note: 'B1 sampai B2' },
+            { id: 'advanced', name: 'Lanjut', note: 'C1, bahasa alami' }
+        ],
+        get steps() {
+            const s = [{ id: 'listen', name: 'Dengar' }, { id: 'speak', name: 'Bicara' }, { id: 'write', name: 'Tulis' }];
+            return this.cards.length ? [{ id: 'review', name: 'Ulang' }, ...s] : s;
+        },
+
+        async init() { await this.load(); },
+        async api(path, body) {
+            const opt = { credentials: 'same-origin' };
+            if (body instanceof FormData) Object.assign(opt, { method: 'POST', body });
+            else if (body) Object.assign(opt, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            let res;
+            try { res = await fetch('/api/practice' + path, opt); }
+            catch (_) { throw new Error('Tidak bisa terhubung ke server. Periksa koneksi, lalu coba lagi.'); }
+            if (res.status === 401) { window.location.href = '/login'; }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Permintaan gagal. Coba lagi.');
+            return data;
+        },
+        async run(name, fn) {
+            if (this.busy) return;
+            this.busy = true; this.working = name; this.error = '';
+            try { await fn(); }
+            catch (e) { this.error = e.message; window.scrollTo({ top: 0 }); }
+            finally { this.busy = false; this.working = ''; }
+        },
+        async load() {
+            this.phase = 'loading'; this.error = '';
+            try {
+                const d = await this.api('/today');
+                this.cards = d.cards || [];
+                this.level = d.level;
+                if (d.session) this.open(d.session);
+                else this.phase = 'start';
+            } catch (e) { this.error = e.message; this.phase = 'loadError'; }
+        },
+        open(s) {
+            this.session = s;
+            this.opened = {}; this.dictText = {}; this.audio = {};
+            this.speakText = this.lastOf('speak')?.answer || '';
+            this.speakSec = 0;
+            this.writeText = localStorage.getItem('practice_draft_' + s.id) || this.lastOf('write')?.answer || '';
+            this.phase = s.completed ? 'done' : 'work';
+            this.step = this.cards.length && !s.attempts.length ? 'review'
+                : (['listen', 'speak', 'write'].find(x => !this.isDone(x)) || 'write');
+        },
+        start() {
+            return this.run('start', async () => {
+                this.open(await this.api('', { level: this.level, topic: this.topic }));
+                this.topic = '';
+            });
+        },
+        go(step) {
+            if (this.recording) return;
+            window.stopSpeaking();
+            this.step = step;
+            window.scrollTo({ top: 0 });
+        },
+
+        attempts(step) { return (this.session?.attempts || []).filter(a => a.step === step); },
+        lastOf(step) { return this.attempts(step).at(-1); },
+        last(step, i) { return this.attempts(step).filter(a => a.index === i).at(-1); },
+        count(step) { return this.attempts(step).length; },
+        gist() { return this.lastOf('gist'); },
+        isDone(step) {
+            if (step === 'review') return this.cardIdx >= this.cards.length;
+            if (step === 'listen') return this.dictation.every(i => this.last('dictation', i));
+            return this.count(step) > 0;
+        },
+        sentence(i) { return this.session?.lesson.story[i] || ''; },
+        words(t) { return (t || '').trim().split(/\s+/).filter(Boolean).length; },
+        play(text, rate = 0.96) { window.speak(text, 'en-US', rate); },
+
+        card() { return this.cards[this.cardIdx]; },
+        checkCard() {
+            if (!this.cardAnswer.trim()) return;
+            return this.run('card', async () => { this.cardResult = await this.api('/cards/' + this.card().id, { answer: this.cardAnswer }); });
+        },
+        nextCard() {
+            this.cardIdx++; this.cardAnswer = ''; this.cardResult = null;
+            if (this.card()) this.$nextTick(() => this.$refs.cardInput?.focus());
+            else this.go('listen');
+        },
+
+        answerGist(i) { return this.run('gist', () => this.submit('/check', { step: 'gist', index: i })); },
+        checkDictation(i) { return this.run('dict', () => this.submit('/check', { step: 'dictation', index: i, text: this.dictText[i] })); },
+        revealed(i) {
+            const a = this.last('dictation', i);
+            return !!a && (this.opened[i] || a.score === 100);
+        },
+        async submit(path, body) {
+            this.session.attempts.push(await this.api('/' + this.session.id + path, body));
+        },
+        feedback(step, text) {
+            return this.run('fb-' + step, () => this.submit('/feedback', { step, text, duration_sec: step === 'speak' ? this.speakSec : 0 }));
+        },
+        saveDraft() { localStorage.setItem('practice_draft_' + this.session.id, this.writeText); },
+        complete() {
+            return this.run('complete', async () => {
+                await this.api('/' + this.session.id + '/complete', {});
+                localStorage.removeItem('practice_draft_' + this.session.id);
+                this.session.completed = true;
+                this.phase = 'done';
+                window.scrollTo({ top: 0 });
+            });
+        },
+        summary() {
+            if (!this.session) return [];
+            const avg = (step, ids) => {
+                const s = ids.map(i => this.last(step, i)).filter(Boolean).map(a => a.score);
+                return s.length ? Math.round(s.reduce((a, b) => a + b, 0) / s.length) + '%' : 'Belum dicoba';
+            };
+            const trail = (list, unit) => list.length > 1 ? list[0] + ' menjadi ' + list.at(-1) + unit : list[0] + unit;
+            const rows = [['Dikte, kata tertangkap', avg('dictation', this.dictation)], ['Menirukan, kata dikenali', avg('shadow', this.shadow)]];
+            const wpm = this.attempts('speak').map(a => a.score).filter(Boolean);
+            if (wpm.length) rows.push(['Kecepatan bicara', trail(wpm, ' kata per menit')]);
+            const fix = this.attempts('write').map(a => a.score);
+            if (fix.length) rows.push(['Koreksi tulisan', trail(fix, '')]);
+            return rows;
+        },
+
+        async toggleRecord(name, maxSec) {
+            if (this.recording) { this.recorder?.stop(); return; }
+            if (this.busy) return;
+            this.error = '';
+            window.stopSpeaking();
+            if (!navigator.mediaDevices || !window.MediaRecorder) {
+                this.error = 'Browser ini tidak bisa merekam. Buka lewat localhost atau HTTPS di Chrome, Edge, atau Safari.';
+                return;
+            }
+            this.busy = true;
+            let stream;
+            try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+            catch (_) {
+                this.error = 'Mikrofon tidak bisa dipakai. Izinkan mikrofon di pengaturan browser, atau ketik teks ucapanmu.';
+                return;
+            } finally { this.busy = false; }
+
+            const rec = new MediaRecorder(stream), chunks = [], began = Date.now();
+            const timer = setInterval(() => {
+                this.recSec = Math.round((Date.now() - began) / 1000);
+                if (this.recSec >= maxSec && rec.state !== 'inactive') rec.stop();
+            }, 250);
+            rec.ondataavailable = e => chunks.push(e.data);
+            rec.onstop = () => {
+                clearInterval(timer);
+                stream.getTracks().forEach(t => t.stop());
+                const sec = Math.round((Date.now() - began) / 1000);
+                this.recording = '';
+                const blob = new Blob(chunks, { type: rec.mimeType });
+                if (sec < 1 || !blob.size) { this.error = 'Rekaman terlalu pendek. Coba lagi.'; return; }
+                if (this.audio[name]) URL.revokeObjectURL(this.audio[name]);
+                this.audio[name] = URL.createObjectURL(blob);
+                this.handleAudio(name, blob, sec);
+            };
+            this.recorder = rec; this.recSec = 0; this.recording = name;
+            rec.start();
+        },
+        handleAudio(name, blob, sec) {
+            return this.run(name, async () => {
+                const fd = new FormData();
+                const ext = blob.type.includes('mp4') ? 'mp4' : (blob.type.includes('ogg') ? 'ogg' : 'webm');
+                fd.append('audio', blob, 'audio.' + ext);
+                const { text } = await this.api('/transcribe', fd);
+                if (!text) throw new Error('Suaramu tidak terdengar. Dekatkan mikrofon, lalu rekam lagi.');
+                if (name === 'speak') { this.speakText = text; this.speakSec = sec; return; }
+                await this.submit('/check', { step: 'shadow', index: Number(name.split('-')[1]), text });
+            });
+        }
+    };
+}
+</script>
+{{end}}
+
+{{define "practiceFeedback"}}
+<div aria-live="polite">
+    <template x-if="lastOf('{{.}}')">
+        <div class="space-y-5 border-t border-slate-200 pt-5" x-data="{ get fb() { return lastOf('{{.}}')?.detail || {} } }">
+            <p class="text-sm text-slate-700" x-text="fb.praise_id"></p>
+            <p x-show="!(fb.corrections || []).length" class="text-sm font-semibold text-emerald-700">Tidak ada kesalahan yang perlu dibetulkan</p>
+            <ul class="space-y-4">
+                <template x-for="(c, i) in fb.corrections || []" :key="i">
+                    <li class="space-y-1">
+                        <p class="text-base text-slate-900"><span class="pr-missed" x-text="c.wrong"></span> <span class="text-slate-500 text-sm">seharusnya</span> <strong class="font-semibold" x-text="c.correct"></strong></p>
+                        <p class="text-sm text-slate-600" x-text="c.expl_id"></p>
+                    </li>
+                </template>
+            </ul>
+            <p class="text-sm text-slate-700"><strong class="font-semibold text-slate-900">Untuk percobaan berikutnya:</strong> <span x-text="fb.tip_id"></span></p>
+            <p x-show="count('{{.}}') === 1" class="text-sm text-slate-600">{{if eq . "speak"}}Bicara sekali lagi dengan perbaikan ini. Pengulangan membuat ucapan lebih lancar.{{else}}Betulkan sendiri tulisanmu di atas, lalu periksa lagi.{{end}} Contoh versi rapi muncul setelah percobaan kedua.</p>
+            <div x-show="count('{{.}}') > 1" class="space-y-1">
+                <p class="text-sm font-semibold text-slate-800">Versi rapi dari kalimatmu</p>
+                <p class="text-base leading-7 text-slate-900" x-text="fb.improved"></p>
+            </div>
+        </div>
+    </template>
+</div>
+{{end}}

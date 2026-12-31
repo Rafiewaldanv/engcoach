@@ -62,6 +62,8 @@ type dictAPIRawEntry struct {
 }
 
 type llmDictEnrichment struct {
+	PartOfSpeech string   `json:"part_of_speech"`
+	DefinitionEN string   `json:"definition_en"`
 	DefinitionID string   `json:"definition_id"`
 	Examples     []string `json:"examples"`
 	Synonyms     []string `json:"synonyms"`
@@ -155,14 +157,16 @@ func (s *DictionaryService) Lookup(ctx context.Context, rawWord string) (*DictEn
 		},
 		{
 			Role: "user",
-			Content: fmt.Sprintf(`Analyze the English word "%s" (%s: %s).
+			Content: fmt.Sprintf(`Explain the English word "%s" for an Indonesian learner, using the meaning that is most common in everyday modern English today. Ignore rare, archaic and dialect meanings. All fields must describe that same meaning.
 Return STRICT JSON with this exact schema:
 {
+  "part_of_speech": "noun|verb|adjective|adverb|...",
+  "definition_en": "short, simple English definition",
   "definition_id": "concise natural Indonesian meaning",
   "examples": ["natural sentence 1 using %s", "natural sentence 2 using %s", "natural sentence 3 using %s"],
   "synonyms": ["up to 5 common synonyms"],
   "word_family": ["related forms like noun/verb/adj/adv"]
-}`, word, partOfSpeech, defEN, word, word, word),
+}`, word, word, word, word),
 		},
 	}
 
@@ -171,6 +175,14 @@ Return STRICT JSON with this exact schema:
 		return nil, fmt.Errorf("gagal memperkaya definisi dengan LLM: %w", err)
 	}
 
+	if strings.TrimSpace(enriched.DefinitionEN) != "" && strings.TrimSpace(enriched.PartOfSpeech) != "" {
+		defEN = strings.TrimSpace(enriched.DefinitionEN)
+		partOfSpeech = strings.TrimSpace(enriched.PartOfSpeech)
+	}
+	// Sinonim dari kamus mentah mencampur semua arti; pakai hanya bila AI tidak memberi sinonim.
+	if len(enriched.Synonyms) > 0 {
+		synMap = make(map[string]bool)
+	}
 	for _, syn := range enriched.Synonyms {
 		if strings.TrimSpace(syn) != "" {
 			synMap[strings.TrimSpace(syn)] = true
@@ -272,6 +284,16 @@ func (s *DictionaryService) SaveWord(ctx context.Context, userID int64, item Sav
 		string(exJSON), string(synJSON), string(wfJSON)).Scan(&item.ID, &createdAt)
 	if err != nil {
 		return nil, fmt.Errorf("gagal menyimpan kosakata: %w", err)
+	}
+
+	if item.DefinitionID = strings.TrimSpace(item.DefinitionID); item.DefinitionID != "" {
+		example := ""
+		if len(item.Examples) > 0 {
+			example = item.Examples[0]
+		}
+		if err := addVocabCard(ctx, s.db, userID, item.DefinitionID, word, example); err != nil {
+			return nil, err
+		}
 	}
 
 	item.Word = word

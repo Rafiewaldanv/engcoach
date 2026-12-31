@@ -5,7 +5,6 @@
     <meta charset="UTF-8">
         <title>{{.Title}}</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/htmx.org@2.0.3"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="/static/voice.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -86,12 +85,20 @@
                 <span>Chat</span>
             </a>
 
+            <a href="/practice"
+               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition {{if eq .CurrentPath "/practice"}}bg-[#EEF0FF] text-[#3B38D0] font-bold{{else}}text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900{{end}}">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3zM19 10v2a7 7 0 01-14 0v-2M12 19v4"/>
+                </svg>
+                <span>Practice</span>
+            </a>
+
             <a href="/daily"
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition {{if eq .CurrentPath "/daily"}}bg-[#EEF0FF] text-[#3B38D0] font-bold{{else}}text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900{{end}}">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                 </svg>
-                <span>Daily</span>
+                <span>Roleplay</span>
             </a>
 
             <a href="/exam"
@@ -154,7 +161,7 @@
             </div>
 
             <div class="flex items-center gap-2.5 shrink-0">
-                <a href="/daily" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F7EE] border border-emerald-200/80 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 transition">
+                <a href="/practice" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F7EE] border border-emerald-200/80 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 transition">
                     <span>🔥</span>
                     <span x-text="headerStreak"></span>
                 </a>
@@ -187,11 +194,18 @@
             <span>Chat</span>
         </a>
 
+        <a href="/practice" class="flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-[10px] {{if eq .CurrentPath "/practice"}}text-[#3B38D0] font-bold bg-[#EEF0FF]{{else}}text-slate-500 font-medium{{end}}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3zM19 10v2a7 7 0 01-14 0v-2M12 19v4"/>
+            </svg>
+            <span>Practice</span>
+        </a>
+
         <a href="/daily" class="flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-[10px] {{if eq .CurrentPath "/daily"}}text-[#3B38D0] font-bold bg-[#EEF0FF]{{else}}text-slate-500 font-medium{{end}}">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
             </svg>
-            <span>Daily</span>
+            <span>Roleplay</span>
         </a>
 
         <a href="/exam" class="flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-[10px] {{if eq .CurrentPath "/exam"}}text-[#3B38D0] font-bold bg-[#EEF0FF]{{else}}text-slate-500 font-medium{{end}}">
@@ -207,13 +221,6 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
             </svg>
             <span>Dictionary</span>
-        </a>
-
-        <a href="/profile" class="flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-[10px] {{if eq .CurrentPath "/profile"}}text-[#3B38D0] font-bold bg-[#EEF0FF]{{else}}text-slate-500 font-medium{{end}}">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-            </svg>
-            <span>Profile</span>
         </a>
     </nav>
 </div>

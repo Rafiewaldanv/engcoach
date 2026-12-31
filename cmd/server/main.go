@@ -36,6 +36,7 @@ func NewTemplateRenderer() *TemplateRenderer {
 		"dashboard.html",
 		"chat.html",
 		"daily.html",
+		"practice.html",
 		"exam.html",
 		"exam_placement_result.html",
 		"exam_plan.html",
@@ -113,6 +114,7 @@ func main() {
 	llmClient := llm.NewClient()
 	dailyService := service.NewDailyService(dbPool)
 	chatService := service.NewChatService(dbPool, llmClient, dailyService)
+	practiceService := service.NewPracticeService(dbPool, llmClient, dailyService)
 	dictService := service.NewDictionaryService(dbPool, llmClient)
 	writingService := service.NewWritingService(dbPool, llmClient)
 	speakingService := service.NewSpeakingService(dbPool, llmClient)
@@ -150,6 +152,9 @@ func main() {
 	}
 	dailyHandler := &handler.DailyHandler{
 		DailyService: dailyService,
+	}
+	practiceHandler := &handler.PracticeHandler{
+		Practice: practiceService,
 	}
 	examRepo := repository.NewExamRepository(dbPool)
 	examHandler := handler.NewExamHandler(examRepo)
@@ -208,6 +213,7 @@ func main() {
 	protected.GET("/dashboard", pageHandler.Dashboard)
 	protected.GET("/chat", pageHandler.Chat)
 	protected.GET("/daily", pageHandler.Daily)
+	protected.GET("/practice", pageHandler.Practice)
 	protected.GET("/dictionary", pageHandler.Dictionary)
 	protected.GET("/profile", profileHandler.ShowProfilePage)
 
@@ -238,6 +244,15 @@ func main() {
 	protected.PUT("/api/profile/settings", profileHandler.UpdateSettings)
 	protected.PUT("/api/profile/update", profileHandler.UpdateProfile)
 	protected.POST("/api/auth/logout", profileHandler.Logout)
+
+	// Latihan harian (dengar, bicara, tulis, ulang)
+	protected.GET("/api/practice/today", practiceHandler.Today)
+	protected.POST("/api/practice", practiceHandler.Start, aiRateLimit)
+	protected.POST("/api/practice/transcribe", practiceHandler.Transcribe, aiRateLimit)
+	protected.POST("/api/practice/cards/:id", practiceHandler.Review)
+	protected.POST("/api/practice/:id/check", practiceHandler.Answer(false))
+	protected.POST("/api/practice/:id/feedback", practiceHandler.Answer(true), aiRateLimit)
+	protected.POST("/api/practice/:id/complete", practiceHandler.Complete)
 
 	// Chat, Dictionary & Daily APIs
 	protected.POST("/api/chat/stream", chatHandler.Stream, aiRateLimit)

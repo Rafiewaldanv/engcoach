@@ -4,6 +4,7 @@
 <div class="space-y-6" x-data="{
     streak: {{if .Dash}}{{.Dash.Streak}}{{else}}0{{end}},
     correctionsToday: {{if .Dash}}{{.Dash.CorrectionsToday}}{{else}}0{{end}},
+    topMistake: '',
     newWords: {{if .Dash}}{{.Dash.WordsLearned}}{{else}}0{{end}},
     bandEstimate: {{if .Dash}}{{printf "%q" .Dash.CurrentBandStr}}{{else}}'—'{{end}},
     scenario: {
@@ -37,6 +38,9 @@
                 if (data.progress && typeof data.progress.corrections === 'number') {
                     this.correctionsToday = data.progress.corrections;
                 }
+                if (data.top_mistakes && data.top_mistakes[0]) {
+                    this.topMistake = 'Terbanyak: ' + data.top_mistakes[0].category;
+                }
                 if (data.scenario && data.scenario.id) {
                     this.scenario = {
                         id: data.scenario.id,
@@ -65,23 +69,25 @@
                     Today's Practice
                 </span>
                 <span class="text-xs font-medium text-indigo-200">
-                    Speaking roleplay
+                    15 menit
                 </span>
             </div>
 
             <!-- Center Title & Subtitle -->
             <div class="my-5 space-y-1.5">
-                <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight" x-text="scenario.title_en"></h2>
-                <p class="text-xs sm:text-sm text-indigo-200" x-text="scenario.title_id"></p>
+                <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight">Dengar, bicara, lalu tulis</h2>
+                <p class="text-xs sm:text-sm text-indigo-200">Satu topik sesuai levelmu, ditambah ulangan dari kesalahanmu sendiri</p>
             </div>
 
             <!-- Bottom CTA Button + XP -->
             <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                <a :href="'/chat?scenario=' + encodeURIComponent(scenario.id)"
+                <a href="/practice"
                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-white text-[#3632C8] font-bold text-sm shadow-sm hover:bg-indigo-50 transition">
-                    <span>Start Now</span>
-                    <span>→</span>
+                    <span>Mulai latihan</span>
                 </a>
+                <a :href="'/chat?scenario=' + encodeURIComponent(scenario.id)"
+                   class="py-3 text-sm font-semibold text-white underline underline-offset-4 decoration-white/40 hover:decoration-white text-center"
+                   x-text="'Roleplay: ' + scenario.title_en"></a>
             </div>
         </div>
 
@@ -195,7 +201,7 @@
                     <span class="text-xl sm:text-3xl font-extrabold text-[#E11D48]" x-text="correctionsToday"></span>
                     <span class="sm:hidden w-1.5 h-1.5 rounded-full bg-[#E11D48]"></span>
                 </div>
-                <p class="hidden sm:block text-xs text-slate-400">Prepositions &amp; tense</p>
+                <p class="hidden sm:block text-xs text-slate-400" x-text="topMistake || 'Belum ada koreksi'"></p>
             </div>
             <div class="hidden sm:flex w-11 h-11 rounded-full bg-[#FFF1F2] text-[#E11D48] items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

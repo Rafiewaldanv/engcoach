@@ -123,7 +123,8 @@ window.getTimeBasedGreeting = function () {
     };
 
     // TTS: Bacakan teks dengan suara en-US terbaik
-    window.speak = function (text, lang = 'en-US') {
+    // text boleh berupa daftar kalimat: Chrome memotong ucapan panjang setelah sekitar 15 detik
+    window.speak = function (text, lang = 'en-US', rate = 0.96) {
         if (!text) return;
         if (!('speechSynthesis' in window)) {
             showToast('Browser ini tidak mendukung Text-to-Speech.');
@@ -131,17 +132,17 @@ window.getTimeBasedGreeting = function () {
         }
 
         window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = lang;
-        utterance.rate = 0.96;
-        utterance.pitch = 1.0;
-
         const bestVoice = getBestEnglishVoice(lang);
-        if (bestVoice) {
-            utterance.voice = bestVoice;
+        for (const part of [].concat(text)) {
+            const utterance = new SpeechSynthesisUtterance(part);
+            utterance.lang = lang;
+            utterance.rate = rate;
+            utterance.pitch = 1.0;
+            if (bestVoice) {
+                utterance.voice = bestVoice;
+            }
+            window.speechSynthesis.speak(utterance);
         }
-
-        window.speechSynthesis.speak(utterance);
     };
 
     // TTS: Hentikan suara yang sedang dibacakan

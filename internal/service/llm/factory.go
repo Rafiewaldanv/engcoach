@@ -1,6 +1,9 @@
 package llm
 
-import "os"
+import (
+	"os"
+	"strings"
+)
 
 func NewClient() Client {
 	apiKey := os.Getenv("LLM_API_KEY")
@@ -15,5 +18,13 @@ func NewClient() Client {
 		model = "gpt-4o-mini"
 	}
 
-	return NewOpenAICompat(apiKey, baseURL, model)
+	sttModel := os.Getenv("LLM_STT_MODEL")
+	if sttModel == "" {
+		sttModel = "whisper-1"
+		if strings.Contains(baseURL, "groq.com") {
+			sttModel = "whisper-large-v3-turbo"
+		}
+	}
+
+	return NewOpenAICompat(apiKey, baseURL, model, sttModel)
 }

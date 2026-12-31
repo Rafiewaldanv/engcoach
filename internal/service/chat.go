@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
@@ -76,10 +77,8 @@ func (s *ChatService) SendMessage(ctx context.Context, userID, conversationID in
 		}
 
 		// 1. Ambil preferensi bahasa user
-		var replyLang string
-		if err := s.db.QueryRow(ctx, `SELECT reply_lang FROM users WHERE id = $1`, userID).Scan(&replyLang); err != nil {
-			replyLang = "mix"
-		}
+		replyLang, level := "mix", "beginner"
+		_ = s.db.QueryRow(ctx, `SELECT reply_lang, level FROM users WHERE id = $1`, userID).Scan(&replyLang, &level)
 
 		// 2. Buat conversation baru jika conversationID == 0, atau validasi kepemilikan
 		scenarioID := strings.TrimSpace(scenario)
@@ -148,7 +147,7 @@ func (s *ChatService) SendMessage(ctx context.Context, userID, conversationID in
 		llmMessages := make([]llm.ChatMessage, 0, len(history)+2)
 		llmMessages = append(llmMessages, llm.ChatMessage{
 			Role:    "system",
-			Content: prompt.BuildSystemPrompt(replyLang, scenarioSystemPrompt),
+			Content: prompt.BuildSystemPrompt(level, replyLang, scenarioSystemPrompt),
 		})
 		llmMessages = append(llmMessages, history...)
 
@@ -210,6 +209,9 @@ func (s *ChatService) SendMessage(ctx context.Context, userID, conversationID in
 		if !initiate && s.daily != nil {
 			_ = s.daily.RecordExchange(ctx, userID)
 			s.daily.RecordCorrections(ctx, userID, len(aiOut.Corrections))
+			if err := addFixCards(ctx, s.db, userID, userMessage, realCorrections(userMessage, aiOut.Corrections)); err != nil {
+				log.Printf("[chat] kartu ulang tidak tersimpan: %v", err)
+			}
 		}
 
 		// 7. Emit SSE events
